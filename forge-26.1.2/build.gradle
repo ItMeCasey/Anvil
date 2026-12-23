@@ -30,6 +30,11 @@ minecraft {
         configureEach {
             workingDir = layout.projectDirectory.dir('run')
             systemProperty 'eventbus.api.strictRuntimeChecks', 'true'
+            args '--mixin.config=anvil.mixins.json'
+            def benchOut = System.getenv('ANVIL_BENCH_OUT')
+            if (benchOut) {
+                jvmArgs '-Xms4G', '-Xmx4G', "-XX:StartFlightRecording=filename=${benchOut}/run.jfr,settings=profile,dumponexit=true"
+            }
         }
         register('client') {
         }
@@ -59,6 +64,11 @@ tasks.withType(JavaCompile).configureEach {
 
 tasks.withType(Test).configureEach {
     useJUnitPlatform()
+}
+
+// Forge finds mixins by this manifest entry; without it none of them load.
+tasks.named('jar', Jar) {
+    manifest { attributes('MixinConfigs': 'anvil.mixins.json') }
 }
 
 // Forge jars need the pack.mcmeta, or none of the mod's assets or data load.

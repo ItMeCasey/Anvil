@@ -1,0 +1,65 @@
+#!/usr/bin/env python3
+"""Server baseline for Forge 26.1.2.  server.py fetch  |  server.py run vanilla|allmods on|off"""
+import os
+import platform
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+MODULE = ROOT / "forge-26.1.2"
+MODS = ROOT / "bench" / "mods"
+MAVEN = "/var/www/maven/com/itmecasey"
+# These released builds crash a Forge 26.1.2 dedicated server at mod construction (seen 2026-12-23).
+BROKEN = ("torchesremastered-", "barelybuildingwand-", "controlf-", "thoroughenderstorage-")
+BASH = r"C:\Program Files\Git\usr\bin\bash.exe"
+
+
+def fetch():
+    """The newest released Forge 26.1.2 jar of every studio mod (API-only artifacts left out)."""
+    script = (f'cd {MAVEN} && for a in *; do case $a in *-api) continue;; esac; '
+              'v=$(ls $a | grep -E "^26\\.1\\.2-forge-[0-9.]+$" | sort -V | tail -1); '
+              '[ -n "$v" ] && echo "$a/$v/$a-$v.jar"; done; true')
+    out = subprocess.run(["ssh", "-o", "BatchMode=yes", "itmecasey-droplet", script], capture_output=True, text=True, check=True)
+    shutil.rmtree(MODS, ignore_errors=True)
+    MODS.mkdir(parents=True)
+    for path in out.stdout.split():
+        subprocess.run(["scp", "-q", "-o", "BatchMode=yes", f"itmecasey-droplet:{MAVEN}/{path}", str(MODS)], check=True)
+    print(f"{len(list(MODS.glob('*.jar')))} jars")
+
+
+def run(profile, anvil="off"):
+    switch = "true" if anvil == "on" else "false"
+    out = ROOT / "bench" / "results" / f"{profile}-{anvil}"
+    shutil.rmtree(out, ignore_errors=True)
+    out.mkdir(parents=True, exist_ok=True)
+    game = MODULE / "run"
+    for name in ("world", "mods"):
+        shutil.rmtree(game / name, ignore_errors=True)
+    (game / "mods").mkdir(parents=True)
+    if profile == "allmods":
+        for jar in (j for j in MODS.glob("*.jar") if not j.name.startswith(BROKEN)):
+            shutil.copy(jar, game / "mods")
+    (game / "config").mkdir(exist_ok=True)
+    (game / "config" / "anvil.properties").write_text(f"memory.state_tables={switch}\nmemory.face_cache={switch}\n")
+    (game / "eula.txt").write_text("eula=true\n")
+    (game / "server.properties").write_text("online-mode=false\nlevel-type=minecraft\\:flat\nlevel-seed=1\nmax-tick-time=-1\npause-when-empty-seconds=-1\n"
+                                            "server-ip=127.0.0.1\nserver-port=8771\n")
+    env = {**os.environ, "ANVIL_BENCH": "1", "ANVIL_BENCH_OUT": out.as_posix()}
+    slot = (Path.home() / ".claude" / "tools" / "gradle-slot.sh").as_posix()
+    with open(out / "server.log", "w", encoding="utf-8") as log:
+        subprocess.run([BASH, slot, "./gradlew", "runServer", "-PdevTools", "--no-daemon"], cwd=MODULE, env=env,
+                       stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, timeout=1800)
+    text = (out / "server.log").read_text(encoding="utf-8", errors="replace")
+    print("\n".join(line[line.index("BENCH"):] for line in text.splitlines() if "BENCH " in line))
+    # Numbers are only comparable on one machine; gradle-slot can send work to the build PC.
+    (out / "machine.txt").write_text(f"{platform.node()} {platform.processor()} threads={os.cpu_count()}\n")
+    if "on the build PC" in text:
+        sys.exit("this run went to the build PC; its numbers are not comparable")
+    if "BENCH DONE" not in text:
+        sys.exit(f"the run did not finish; see {out / 'server.log'}")
+
+
+if __name__ == "__main__":
+    fetch() if sys.argv[1] == "fetch" else run(*sys.argv[2:4])

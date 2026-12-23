@@ -6,6 +6,13 @@ import net.minecraftforge.fml.common.Mod;
 @Mod(ModInfo.ID)
 public final class ForgeEntry {
     public ForgeEntry() {
+        if (System.getenv("ANVIL_BENCH") != null) {
+            try {
+                Class.forName("com.itmecasey.anvil.forge.dev.Bench").getMethod("install").invoke(null);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException("ANVIL_BENCH needs a -PdevTools build", e);
+            }
+        }
         if (System.getenv("MOD_SELFTEST") != null) {
             try {
                 Class.forName("com.itmecasey.anvil.forge.dev.SelfTest").getMethod("install").invoke(null);

@@ -7,6 +7,11 @@ Spend: none
 ## Foundation
 - [x] Repository, pinned scaffold and Command Center entry (w:1)
 
+## Baseline
+- [~] Server benchmark harness and first runs (repeat on a quiet PC) (w:2)
+- [ ] Client frame time and heap baseline (w:2)
+- [ ] Hot spot report and hook list approved by Casey (w:2)
+
 ## First iteration
 - [ ] Feature code (w:5)
 - [ ] Unit tests and headless self test pass locally (w:2)

@@ -35,3 +35,7 @@ docs/frames/
 frames/
 gallery/*.mp4
 sound-review/
+
+# Benchmark inputs and results
+bench/mods/
+bench/results/
