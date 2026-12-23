@@ -1,10 +1,11 @@
 {
-  "stage": "created",
+  "stage": "tested",
   "id": "anvil",
   "name": "Anvil",
   "repo": "ItMeCasey/Anvil",
   "private": false,
   "approved": "Yes, start",
   "module": "forge-26.1.2",
-  "core": false
+  "core": false,
+  "tested_commit": "ae363e6d26f99d73ba0a913b5a2ce533e0ee9522"
 }
