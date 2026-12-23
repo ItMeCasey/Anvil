@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Client load time and heap at the title screen, on the hidden desktop, on this PC.  client.py vanilla|allmods on|off"""
+"""Client benchmark on the hidden desktop, on this PC.
+
+client.py run vanilla|allmods on|off|NAMES   load time, heap, CPU time per frame in seven views, pictures of four of them
+client.py diff A B                           pixels that differ between the pictures of two runs, e.g. client-vanilla-off client-vanilla-on
+
+Needs a world made by "server.py world off" once."""
 import os
 import shutil
 import subprocess
@@ -7,24 +12,34 @@ import sys
 import time
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-MODULE = ROOT / "forge-26.1.2"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from server import BASH, BROKEN, MODS, MODULE, ROOT, switches  # noqa: E402
+
 DESKTOP = "AnvilBench"
+# Reads its config before Forge has loaded it, which Forge allows in play but not in a development run (seen 2026-12-23).
+CLIENT_BROKEN = ("arc_energy-",)
+FOLDER = "runs/client"
+OPTIONS = ("onboardAccessibility:false", "tutorialStep:none", "skipMultiplayerWarning:true", "joinedFirstServer:true", "pauseOnLostFocus:false", "enableVsync:false",
+           "maxFps:260", "renderDistance:8", "simulationDistance:5", "renderClouds:\"false\"", "guiScale:2", "inactivityFpsLimit:\"minimized\"", "bobView:false", "fov:0.0")
 
 
 def run(profile, anvil):
     out = ROOT / "bench" / "results" / f"client-{profile}-{anvil}"
-    out.mkdir(parents=True, exist_ok=True)
-    game = MODULE / "run"
-    shutil.rmtree(game / "mods", ignore_errors=True)
+    shutil.rmtree(out, ignore_errors=True)
+    out.mkdir(parents=True)
+    game = MODULE / FOLDER
+    for name in ("mods", "saves"):
+        shutil.rmtree(game / name, ignore_errors=True)
     (game / "mods").mkdir(parents=True)
+    shutil.copytree(MODULE / "runs/world1/world", game / "saves" / "anvil", ignore=shutil.ignore_patterns("session.lock"))
     if profile == "allmods":
-        for jar in (ROOT / "bench" / "mods").glob("*.jar"):
+        for jar in (j for j in MODS.glob("*.jar") if not j.name.startswith(BROKEN + CLIENT_BROKEN)):
             shutil.copy(jar, game / "mods")
     (game / "config").mkdir(exist_ok=True)
-    switch = "true" if anvil == "on" else "false"
-    (game / "config" / "anvil.properties").write_text(f"memory.state_tables={switch}\nmemory.face_cache={switch}\n")
-    (game / "options.txt").write_text("onboardAccessibility:false\ntutorialStep:none\nskipMultiplayerWarning:true\njoinedFirstServer:true\n")
+    (game / "config" / "anvil.properties").write_text(switches(anvil))
+    (game / "options.txt").write_text("\n".join(OPTIONS) + "\n")
+    # ForgeGradle refuses to work offline when its version list is old; this refreshes it.
+    subprocess.run([BASH, (Path.home() / ".claude/tools/gradle-slot.sh").as_posix(), "./gradlew", "help", "--no-daemon", "-q"], cwd=MODULE, stdin=subprocess.DEVNULL, check=True)
     log = Path(os.environ["LOCALAPPDATA"]) / "launch-isolated" / f"{DESKTOP}.log"
     log.parent.mkdir(exist_ok=True)
     log.write_text("")
@@ -32,15 +47,19 @@ def run(profile, anvil):
     slot = (Path.home() / ".claude" / "tools" / "gradle-slot.sh").as_posix()
     # --offline also keeps gradle-slot from sending the game to the build PC, which has different hardware.
     command = f'"C:\\Program Files\\Git\\usr\\bin\\bash.exe" "{slot}" ./gradlew runClient -PdevTools --offline --no-daemon'
-    env = {**os.environ, "ANVIL_BENCH": "1", "ANVIL_BENCH_OUT": out.as_posix()}
-    subprocess.run(launcher + ["-Run", "-Desktop", DESKTOP, "-WorkDir", str(MODULE), "-Command", command], env=env, check=True)
+    env = {**os.environ, "ANVIL_BENCH": "1", "ANVIL_BENCH_OUT": out.as_posix(), "ANVIL_RUN_DIR": FOLDER}
+    subprocess.run(launcher + ["-Run", "-Desktop", DESKTOP, "-WorkDir", str(MODULE), "-RunDir", str(game), "-Command", command], env=env, check=True)
     text = ""
-    deadline = time.time() + 420
-    while time.time() < deadline and "BENCH DONE" not in text and "BUILD FAILED" not in text and "Crash report saved" not in text:
-        time.sleep(5)
+    deadline = time.time() + 400
+    ends = ("BENCH DONE", "BUILD FAILED", "Crash report saved", "BUILD SUCCESSFUL")
+    while time.time() < deadline and not any(end in text for end in ends):
+        time.sleep(2)
         text = log.read_text(encoding="utf-8", errors="replace")
-    time.sleep(5)
+    time.sleep(3)
     subprocess.run(launcher + ["-Kill", "-Desktop", DESKTOP, "-WorkDir", str(MODULE)], capture_output=True)
+    # A game that failed while starting can stay behind; only this run's game has this recording path.
+    subprocess.run(["powershell", "-NoProfile", "-Command", "Get-CimInstance Win32_Process -Filter \"Name='java.exe'\" | Where-Object { $_.CommandLine -like '*"
+                    + f"{out.name}/run.jfr" + "*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }"], capture_output=True)
     shutil.rmtree(game / "mods", ignore_errors=True)
     (out / "client.log").write_text(text, encoding="utf-8")
     print("\n".join(line[line.index(k):] for line in text.splitlines() for k in ("BENCH ", "SELFTEST ") if k in line))
@@ -50,5 +69,14 @@ def run(profile, anvil):
         sys.exit(f"the run did not finish; see {out / 'client.log'}")
 
 
+def diff(first, second):
+    from PIL import Image, ImageChops
+    for a in sorted((ROOT / "bench/results" / first).glob("*.png")):
+        b = ROOT / "bench/results" / second / a.name
+        one, two = Image.open(a).convert("RGB"), Image.open(b).convert("RGB")
+        change = ImageChops.difference(one, two).convert("L").point(lambda v: 255 if v > 8 else 0)
+        print(f"{a.name}: {sum(change.histogram()[255:])} of {one.width * one.height} pixels differ, area {change.getbbox()}")
+
+
 if __name__ == "__main__":
-    run(*sys.argv[1:3])
+    {"run": run, "diff": diff}[sys.argv[1]](*sys.argv[2:4])

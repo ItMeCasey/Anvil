@@ -35,6 +35,6 @@ public abstract class LevelRendererMixin {
     /** Only the first of the two lists: the second holds what is drawn beyond its own block, such as beacon beams. */
     @WrapOperation(method = "extractVisibleBlockEntities", at = @At(value = "INVOKE", ordinal = 0, target = "Lnet/minecraft/client/renderer/culling/Frustum;isVisible(Lnet/minecraft/world/phys/AABB;)Z"))
     private boolean anvil$behindBlocks(Frustum frustum, AABB box, Operation<Boolean> original, @Local BlockEntity blockEntity) {
-        return original.call(frustum, box) && !Occlusion.isHidden((Occlusion.Tracked) blockEntity, box.inflate(0.5));
+        return original.call(frustum, box) && !Occlusion.isHidden((Occlusion.Tracked) blockEntity, box.inflate(Occlusion.MARGIN));
     }
 }

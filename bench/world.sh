@@ -2,7 +2,7 @@
 # The same seeded machine world with Anvil off twice (control) and on; every line must match. world.sh [switches]
 cd "$(dirname "$0")/.." || exit 1
 out=$(mktemp -d)
-(cd forge-26.1.2 && bash ~/.claude/tools/gradle-slot.sh ./gradlew classes -PdevTools --offline --no-daemon -q) || exit 1
+(cd forge-26.1.2 && bash ~/.claude/tools/gradle-slot.sh ./gradlew classes -PdevTools --no-daemon -q) || exit 1
 # Two at a time leaves a Gradle slot for other work.
 python -I bench/server.py world off > "$out/off" 2>&1 &
 python -I bench/server.py world off second > "$out/control" 2>&1 &

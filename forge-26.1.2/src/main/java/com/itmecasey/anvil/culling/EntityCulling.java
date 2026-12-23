@@ -35,6 +35,6 @@ public final class EntityCulling {
         EntityRenderer<?, ?> renderer = game.getEntityRenderDispatcher().getRenderer(entity);
         EntityRendererAccessor access = (EntityRendererAccessor) renderer;
         return !DECIDES_ITSELF.get(renderer.getClass()) && access.anvil$canBeCulled(entity)
-                && Occlusion.isHidden((Occlusion.Tracked) entity, access.anvil$cullingBox(entity).inflate(0.5));
+                && Occlusion.isHidden((Occlusion.Tracked) entity, access.anvil$cullingBox(entity).inflate(Occlusion.MARGIN));
     }
 }

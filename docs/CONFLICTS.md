@@ -1,0 +1,33 @@
+# Conflicts and risks
+
+If a mod clashes, turn the switch off; with it off the classes in that row are untouched.
+
+Risk: **low** = adds a field or a check. **Medium** = replaces the result of a method. **High** = replaces a method body, so another mixin into the same method can fail or be skipped.
+
+| Switch | Vanilla classes hooked | How | Risk | What could go wrong |
+|---|---|---|---|---|
+| `memory.state_tables` | `StateHolder.setValueInternal`, `StateDefinition.createMultiPropertyStates` | body replaced; table building skipped | High | A mod that reads `StateHolder.neighbors` or builds states itself. Another state-table mod (FerriteCore) does the same job: use one |
+| `memory.face_cache` | `BlockBehaviour$BlockStateBase$Cache` constructor | array swapped | Low | A mod that writes into `faceSturdy` would change it for other blocks |
+| `memory.quads` | `QuadCollection$Builder`, `ModelBakery.bakeModels` | argument and result swapped | Low | A model mod that tells two equal quads apart by reference |
+| `memory.identifiers` | `Identifier` constructor, `SimpleReloadInstance.startTasks` | strings swapped | Low | None known |
+| `logic.entity_lookup` | `Level.getEntityCollisions` (added over the interface default), `EntitySectionStorage.forEachAccessibleNonEmptySection`, `EntitySection.add/remove`, `LevelEntityGetterAdapter` | result replaced | Medium | A mod that uses a mixin to make `Entity.canBeCollidedWith` itself return true. Overriding it in a mod's own entity class is fine and is detected |
+| `logic.block_collision` | `BlockCollisions.computeNext` | body replaced | High | Another collision mod (Lithium-like). Plain chunks are read by section, so a mixin into `LevelChunk.getBlockState` is not seen here |
+| `logic.poi_search` | `PoiManager.getInChunk/getInSquare`, `SectionStorage.getOrCreate/unpackChunk` | result replaced | Medium | A mod that puts sections into the storage map directly |
+| `logic.hopper_sleep` | `HopperBlockEntity.pushItemsTick/setItem/removeItem`, `LevelChunk.setBlockState/setBlockEntity/removeBlockEntity/setLoaded`, `Level.blockEntityChanged`, `EntitySection.add/remove`, `EntitySectionStorage`, `LevelEntityGetterAdapter` | call wrapped | Medium | A mod that changes a vanilla container's items without calling `setChanged`. Such a change is not saved with the chunk either |
+| `logic.scheduled_ticks` | `LevelTicks.sortContainersToTick/addContainer/updateContainerScheduling` | body replaced | High | Another tick scheduler mod |
+| `logic.random_ticks` | `ServerLevel.tickChunk` (one call in it), `Level.randValue` | call wrapped | Medium | A mod that injects into the random tick loop inside `tickChunk` |
+| `logic.fluid_spread` | `FlowingFluid.getSlopeDistance` (its own recursive call), `FlowingFluid$SpreadContext.getBlockState` | call wrapped | Low | None known; a fluid that overrides the method is not touched |
+| `culling.entities` | `LevelRenderer.extractVisibleEntities` (one call), `EntityRenderer` accessors, a field on `Entity` | result changed | Medium | An entity that draws far outside its culling box. Never hidden: players, named, glowing and leashed entities, and renderers with their own `shouldRender` |
+| `culling.block_entities` | `LevelRenderer.extractVisibleBlockEntities` (first loop), a field on `BlockEntity` | result changed | Medium | A block entity that draws outside its render box |
+| `culling.gui_batching` | `GuiRenderer.recordDraws/executeDraw/executeDrawRange` | calls wrapped | Low | A mod that binds GUI textures inside `executeDraw` |
+| `culling.particle_batching` | `QuadParticleRenderState.prepare/renderRotatedQuad`, `BufferBuilder` accessors | body skipped for the vanilla format | Medium | A shader mod that changes the particle vertex format is detected and left alone |
+| `network.compression` | `CompressionEncoder.encode/allocateBuffer`, `CompressionDecoder.decode` | body skipped for normal packets | Medium | A mod that replaces the encoder; both cannot apply |
+| `network.poi_saving` | `SectionStorage.writeChunk` | body skipped for `PoiManager` | Medium | A mod that stores extra data in the point of interest file from that method |
+
+## By kind of mod
+
+- **Recipe viewers (BEI, JEI, EMI, REI):** draw through the normal GUI. Only `culling.gui_batching` is on their path; it changes how buffers are filled, not what or in which order. `memory.quads` shares item model quads they only read.
+- **Pipe and storage mods:** a hopper next to a container from another mod never sleeps. Pipes that insert into or extract from vanilla containers go through `setItem`, `removeItem` or an item handler, which report the change and wake the hopper.
+- **Entity mods:** entities that override `canBeCollidedWith` or `canCollideWith` are found by class and keep vanilla behavior, multipart entities included. Large models should report their size in `getBoundingBoxForCulling`, as vanilla already asks.
+- **Shader and renderer mods:** none exist for Forge 26.1.2 to test against yet.
+- **FerriteCore, ModernFix, Lithium ports:** overlap with `memory.*` and `logic.*`. Run one, or turn off the overlapping switches.

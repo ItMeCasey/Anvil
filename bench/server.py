@@ -67,7 +67,7 @@ def run(profile, anvil="off", mode="1", folder="run", port=8771):
     env = {**os.environ, "ANVIL_BENCH": mode, "ANVIL_RUN_DIR": folder, "ANVIL_BENCH_OUT": out.as_posix()}
     slot = (Path.home() / ".claude" / "tools" / "gradle-slot.sh").as_posix()
     with open(out / "server.log", "w", encoding="utf-8") as log:
-        subprocess.run([BASH, slot, "./gradlew", "runServer", "-PdevTools", "--offline", "--no-daemon"], cwd=MODULE, env=env,
+        subprocess.run([BASH, slot, "./gradlew", "runServer", "-PdevTools", "--no-daemon"], cwd=MODULE, env=env,
                        stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, timeout=1800)
     shutil.rmtree(game / "mods", ignore_errors=True)  # left behind, the jars would join the self test
     text = (out / "server.log").read_text(encoding="utf-8", errors="replace")

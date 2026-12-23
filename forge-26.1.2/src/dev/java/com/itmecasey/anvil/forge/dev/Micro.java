@@ -93,18 +93,25 @@ final class Micro {
             }
         }
         time("logic.random_ticks", grass.size() * 100, () -> grass.forEach(chunk -> level.tickChunk(chunk, 100)));
-        List<BlockPos> water = new ArrayList<>();
-        for (BlockPos pos : BlockPos.betweenClosed(80, -59, 0, 111, -59, 31)) {
-            if (!level.getFluidState(pos).isEmpty()) {
-                water.add(pos.immutable());
+        // A source block on a wide floor: the search for a drop walks as far as it can.
+        try {
+            var search = net.minecraft.world.level.material.FlowingFluid.class.getDeclaredMethod("getSpread", ServerLevel.class, BlockPos.class, BlockState.class);
+            search.setAccessible(true);
+            BlockState source = Blocks.WATER.defaultBlockState();
+            for (BlockPos center : new BlockPos[] {new BlockPos(100, -59, 20), new BlockPos(100, -59, 28)}) {
+                time("logic.fluid_spread." + (center.getZ() == 28 ? "near_edge" : "open_floor"), 20, () -> {
+                    try {
+                        for (int i = 0; i < 20; i++) {
+                            sink += ((java.util.Map<?, ?>) search.invoke(net.minecraft.world.level.material.Fluids.WATER, level, center, source)).size();
+                        }
+                    } catch (ReflectiveOperationException e) {
+                        throw new IllegalStateException(e);
+                    }
+                });
             }
+        } catch (NoSuchMethodException e) {
+            throw new IllegalStateException(e);
         }
-        time("logic.fluid_spread", Math.max(1, water.size()), () -> {
-            for (BlockPos pos : water) {
-                BlockState state = level.getBlockState(pos);
-                state.getFluidState().tick(level, pos, state);
-            }
-        });
         ChunkPos village = new ChunkPos(5, 5);
         BlockPos barrel = new BlockPos(80, -60, 80);
         time("network.poi_saving", 1, () -> {

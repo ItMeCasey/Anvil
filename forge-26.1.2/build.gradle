@@ -40,6 +40,9 @@ minecraft {
             }
         }
         register('client') {
+            if (System.getenv('ANVIL_BENCH')) {
+                args '--quickPlaySingleplayer', 'anvil', '--width', '1280', '--height', '720'
+            }
         }
         register('server') {
             args '--nogui'

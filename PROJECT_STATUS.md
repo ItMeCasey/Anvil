@@ -1,21 +1,30 @@
 # Project Status
 <!-- status-format: 1 -->
 Updated: 2026-12-23
-Summary: Performance optimizations for Forge.
+Summary: Performance optimizations for Forge, first for Minecraft 26.1.2; all planned optimizations are written, tested and measured.
 Spend: none
 
 ## Foundation
 - [x] Repository, pinned scaffold and Command Center entry (w:1)
+- [x] One switch per optimization, mixin files split into memory, logic, culling and network (w:2)
+- [x] Architecture, conflict matrix and lean CLAUDE.md (w:1)
 
-## Baseline
-- [~] Server benchmark harness and first runs (repeat on a quiet PC) (w:2)
-- [ ] Client frame time and heap baseline (w:2)
-- [ ] Hot spot report and hook list approved by Casey (w:2)
+## Optimizations, Forge 26.1.2
+- [x] Memory: state tables, face arrays, quads, identifiers (w:4)
+- [x] Logic: entity and block collision, points of interest, hoppers, scheduled ticks, random ticks, fluids (w:5)
+- [x] Culling and drawing: entities, block entities, GUI, particles (w:4)
+- [x] Network: packet compression, saving points of interest (w:2)
 
-## First iteration
-- [ ] Feature code (w:5)
-- [ ] Unit tests and headless self test pass locally (w:2)
+## Proof
+- [x] Self test against the unchanged game classes (w:3)
+- [x] Seeded machine world ends the same with Anvil off and on (w:3)
+- [x] Server measurements, vanilla and all mods (w:2)
+- [x] Client measurements and picture comparison, vanilla and all mods (w:3)
 - [ ] Casey has played it and approved it (w:1)
+
+## Other versions
+- [ ] Forge 26.2 (w:3)
+- [ ] Forge 26.3 (w:3)
 
 ## Branding and listing
 - [ ] Icon picked, banners, description and listing (w:2)
@@ -25,6 +34,4 @@ Spend: none
 
 ## Testing and release
 - [ ] Shared CI installed and green (w:1)
-- [ ] Recipe viewer and in-world info integrations (w:3)
-- [ ] ModJS global and KubeJS support (w:3)
-- [ ] First beta on CurseForge (w:1)
+- [ ] First release on CurseForge (w:1)

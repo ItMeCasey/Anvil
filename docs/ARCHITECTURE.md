@@ -1,0 +1,70 @@
+# Architecture
+
+## Layout
+
+```
+common/                      plain Java, no Minecraft or Forge import
+  config/Switches            the list of switches, config/anvil.properties
+forge-26.1.2/                everything that depends on one Minecraft version and loader
+  config/MixinPlugin         applies a mixin only when its switch is on
+  memory/ logic/ culling/    helpers and the interfaces the mixins add to game classes
+  mixin/<module>/<switch>/   the mixins; the package names the switch
+  resources/anvil.<module>.mixins.json   one per module: memory, logic, culling, network
+  src/dev/                   self test and benchmarks, compiled only with -PdevTools, never in the jar
+bench/                       scripts that run and compare
+```
+
+## Optimizations
+
+| Switch | Side | What changes |
+|---|---|---|
+| `memory.state_tables` | both | A state with several properties finds its neighbor by position in the state list; the per-state neighbor tables are not built |
+| `memory.face_cache` | both | Equal "which faces are sturdy" arrays are one array |
+| `memory.quads` | client | Equal quads and equal quad lists are shared while models bake; the tables are dropped afterwards |
+| `memory.identifiers` | both | Namespaces are shared always, paths while resources load |
+| `logic.entity_lookup` | both | Movement tests only the entities that can block it; small areas look up their sections directly |
+| `logic.block_collision` | both | Each chunk section is read once per search and air is skipped before its shape is looked up |
+| `logic.poi_search` | server | The sections of a chunk that hold points of interest are remembered |
+| `logic.hopper_sleep` | server | An idle hopper repeats its search only after something it can reach has changed |
+| `logic.scheduled_ticks` | server | Block and fluid ticks: chunks are not scanned until the earliest tick is due |
+| `logic.random_ticks` | server | The same random positions, without building an object for blocks that do nothing |
+| `logic.fluid_spread` | server | The search for a drop does not walk ways longer than the best one found |
+| `culling.entities` | client | Entities covered by solid blocks are not drawn |
+| `culling.block_entities` | client | The same for chests, signs, heads and other block entities |
+| `culling.gui_batching` | client | GUI vertex buffers are mapped once per frame, bound textures are not bound again |
+| `culling.particle_batching` | client | A particle is rotated once instead of four times and written straight to a buffer that is kept |
+| `network.compression` | both | Packets are compressed from one pooled buffer into another without a copy |
+| `network.poi_saving` | server | Points of interest are encoded for saving on a worker thread |
+
+## Hopper sleeping
+
+The one change with state of its own. A hopper that moved nothing twice in a row notes a counter for each block column it can reach
+(its own, its target, and the other half of a double chest). Chunks count up on every block change, block entity change, and container
+`setChanged`, and on load and unload. While the counters stand still and no item entity or container entity is in the chunk sections around
+it, the hopper skips the search. Cooldown and tick time are still updated every tick, so timing is as in vanilla.
+
+It never sleeps next to a container from another mod, a powered hopper is left alone, and a modded hopper class is not touched.
+
+## Switches
+
+`config/anvil.properties`, one `name=true|false` line each, all on by default, read before any game class loads. A restart applies a change.
+With a switch off none of its mixins are applied: the game class is untouched. A Forge config cannot do this, because Forge reads
+configs after mixins have been applied.
+
+## Adding a Minecraft version
+
+`common/` stays as it is. A new folder `<loader>-<version>/` gets its own copy of the mixins and helpers, because mixins name exact
+methods and those move between versions. A switch whose target no longer exists is left out of that version's mixin file, and its name stays in
+the list. Mixins are `required`, so a renamed target stops the start with an error instead of silently doing nothing.
+
+## What vanilla 26.1.2 already does
+
+Checked in its source, so Anvil does not repeat it:
+
+- Entities and block entities outside the view are already skipped (frustum), and those in hidden chunk sections too.
+- Random ticks already skip chunk sections with nothing to tick.
+- Chunk NBT is already encoded, decoded, compressed and decompressed on worker threads. Only the copy of a chunk before saving is made on the server thread,
+  and it has to be: the chunk keeps changing. Points of interest were the exception (`network.poi_saving`).
+- Incoming compressed packets already inflate into pooled buffers.
+- GUI elements are already sorted and merged by texture, text included. Particles are already one draw per texture.
+- Vertex positions, materials and the parts of multipart models are already shared between models.
