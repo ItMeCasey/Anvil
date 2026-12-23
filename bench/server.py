@@ -51,6 +51,7 @@ def run(profile, anvil="off"):
     with open(out / "server.log", "w", encoding="utf-8") as log:
         subprocess.run([BASH, slot, "./gradlew", "runServer", "-PdevTools", "--no-daemon"], cwd=MODULE, env=env,
                        stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, timeout=1800)
+    shutil.rmtree(game / "mods", ignore_errors=True)  # left behind, the jars would join the self test
     text = (out / "server.log").read_text(encoding="utf-8", errors="replace")
     print("\n".join(line[line.index("BENCH"):] for line in text.splitlines() if "BENCH " in line))
     # Numbers are only comparable on one machine; gradle-slot can send work to the build PC.
