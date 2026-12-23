@@ -1,0 +1,10 @@
+{
+  "stage": "created",
+  "id": "anvil",
+  "name": "Anvil",
+  "repo": "ItMeCasey/Anvil",
+  "private": false,
+  "approved": "Yes, start",
+  "module": "forge-26.1.2",
+  "core": false
+}
