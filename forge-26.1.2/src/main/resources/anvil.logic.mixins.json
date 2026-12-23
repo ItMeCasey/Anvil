@@ -1,0 +1,31 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.itmecasey.anvil.mixin.logic",
+  "compatibilityLevel": "JAVA_21",
+  "plugin": "com.itmecasey.anvil.config.MixinPlugin",
+  "mixins": [
+    "entity_lookup.EntitySectionMixin",
+    "entity_lookup.EntitySectionStorageMixin",
+    "entity_lookup.LevelEntityGetterAdapterMixin",
+    "entity_lookup.LevelMixin",
+    "block_collision.BlockCollisionsMixin",
+    "poi_search.PoiManagerMixin",
+    "poi_search.SectionStorageMixin",
+    "hopper_sleep.EntitySectionMixin",
+    "hopper_sleep.EntitySectionStorageMixin",
+    "hopper_sleep.HopperBlockEntityMixin",
+    "hopper_sleep.LevelChunkMixin",
+    "hopper_sleep.LevelEntityGetterAdapterMixin",
+    "hopper_sleep.LevelMixin",
+    "scheduled_ticks.LevelTicksMixin",
+    "random_ticks.LevelRandomAccessor",
+    "random_ticks.ServerLevelMixin",
+    "fluid_spread.FlowingFluidMixin",
+    "fluid_spread.SpreadContextMixin"
+  ],
+  "client": [],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

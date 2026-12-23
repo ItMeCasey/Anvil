@@ -1,0 +1,69 @@
+package com.itmecasey.anvil.config;
+
+import java.io.IOException;
+import java.io.Reader;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Properties;
+import java.util.TreeMap;
+
+/** One switch per optimization, in config/anvil.properties. Read before any game class loads, so it uses plain Java only. */
+public final class Switches {
+    public static final List<String> ALL = List.of(
+            "memory.state_tables", "memory.face_cache", "memory.quads", "memory.identifiers",
+            "logic.entity_lookup", "logic.block_collision", "logic.poi_search", "logic.hopper_sleep",
+            "logic.scheduled_ticks", "logic.random_ticks", "logic.fluid_spread",
+            "culling.entities", "culling.block_entities", "culling.gui_batching", "culling.particle_batching",
+            "network.compression", "network.poi_saving");
+
+    private final Map<String, Boolean> values = new TreeMap<>();
+
+    private Switches() {
+        ALL.forEach(name -> values.put(name, true));
+    }
+
+    /** Reads the file and writes it back when a switch is missing; unknown lines are dropped. */
+    public static Switches load(Path file) throws IOException {
+        Switches switches = new Switches();
+        Properties stored = new Properties();
+        if (Files.exists(file)) {
+            try (Reader in = Files.newBufferedReader(file)) {
+                stored.load(in);
+            }
+        }
+        for (String name : ALL) {
+            String value = stored.getProperty(name);
+            if (value != null) {
+                switches.values.put(name, !value.trim().equalsIgnoreCase("false"));
+            }
+        }
+        if (!stored.stringPropertyNames().containsAll(ALL)) {
+            List<String> lines = new ArrayList<>(List.of("# Anvil optimizations. Restart to apply."));
+            ALL.forEach(name -> lines.add(name + "=" + switches.values.get(name)));
+            Files.createDirectories(file.toAbsolutePath().getParent());
+            Files.write(file, lines);
+        }
+        return switches;
+    }
+
+    public static Switches defaults() {
+        return new Switches();
+    }
+
+    public boolean on(String name) {
+        Boolean value = values.get(name);
+        if (value == null) {
+            throw new IllegalArgumentException("No Anvil switch named " + name);
+        }
+        return value;
+    }
+
+    /** "root.memory.quads.QuadBuilderMixin" belongs to the switch "memory.quads". */
+    public static String switchOf(String root, String mixinClass) {
+        String path = mixinClass.substring(root.length() + 1);
+        return path.substring(0, path.lastIndexOf('.'));
+    }
+}

@@ -1,0 +1,21 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.itmecasey.anvil.mixin.culling",
+  "compatibilityLevel": "JAVA_21",
+  "plugin": "com.itmecasey.anvil.config.MixinPlugin",
+  "mixins": [],
+  "client": [
+    "entities.EntityMixin",
+    "entities.EntityRendererAccessor",
+    "entities.LevelRendererMixin",
+    "block_entities.BlockEntityMixin",
+    "block_entities.LevelRendererMixin",
+    "gui_batching.GuiRendererMixin",
+    "particle_batching.BufferBuilderAccessor",
+    "particle_batching.QuadParticleRenderStateMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

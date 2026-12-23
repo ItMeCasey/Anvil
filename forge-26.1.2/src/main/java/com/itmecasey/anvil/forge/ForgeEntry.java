@@ -7,8 +7,9 @@ import net.minecraftforge.fml.common.Mod;
 public final class ForgeEntry {
     public ForgeEntry() {
         if (System.getenv("ANVIL_BENCH") != null) {
+            String bench = net.minecraftforge.fml.loading.FMLEnvironment.dist.isClient() ? "ClientBench" : "world".equals(System.getenv("ANVIL_BENCH")) ? "WorldRun" : "Bench";
             try {
-                Class.forName("com.itmecasey.anvil.forge.dev.Bench").getMethod("install").invoke(null);
+                Class.forName("com.itmecasey.anvil.forge.dev." + bench).getMethod("install").invoke(null);
             } catch (ReflectiveOperationException e) {
                 throw new IllegalStateException("ANVIL_BENCH needs a -PdevTools build", e);
             }

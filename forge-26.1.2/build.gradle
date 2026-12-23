@@ -25,14 +25,17 @@ sourceSets {
     }
 }
 
+// One mixin file per part of the mod, so a part can be read and removed on its own.
+def mixinConfigs = ['memory', 'logic', 'culling', 'network'].collect { "anvil.${it}.mixins.json" }
+
 minecraft {
     runs {
         configureEach {
-            workingDir = layout.projectDirectory.dir('run')
+            workingDir = layout.projectDirectory.dir(System.getenv('ANVIL_RUN_DIR') ?: 'run')
             systemProperty 'eventbus.api.strictRuntimeChecks', 'true'
-            args '--mixin.config=anvil.mixins.json'
+            mixinConfigs.each { args "--mixin.config=${it}" }
             def benchOut = System.getenv('ANVIL_BENCH_OUT')
-            if (benchOut) {
+            if (benchOut && System.getenv('ANVIL_BENCH') == '1') {
                 jvmArgs '-Xms4G', '-Xmx4G', "-XX:StartFlightRecording=filename=${benchOut}/run.jfr,settings=profile,dumponexit=true"
             }
         }
@@ -68,7 +71,7 @@ tasks.withType(Test).configureEach {
 
 // Forge finds mixins by this manifest entry; without it none of them load.
 tasks.named('jar', Jar) {
-    manifest { attributes('MixinConfigs': 'anvil.mixins.json') }
+    manifest { attributes('MixinConfigs': mixinConfigs.join(',')) }
 }
 
 // Forge jars need the pack.mcmeta, or none of the mod's assets or data load.

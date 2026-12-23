@@ -1,4 +1,4 @@
-package com.itmecasey.anvil.mixin;
+package com.itmecasey.anvil.mixin.memory.state_tables;
 
 import com.itmecasey.anvil.memory.CompactState;
 import net.minecraft.world.level.block.state.StateHolder;
@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 
 @Mixin(StateHolder.class)
-public abstract class StateTablesHolderMixin implements CompactState {
+public abstract class StateHolderMixin implements CompactState {
     @Shadow @Final protected Object owner;
     @Shadow @Final private Comparable<?>[] propertyValues;
     @Shadow private Object[][] neighbors;

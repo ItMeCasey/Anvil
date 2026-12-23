@@ -1,4 +1,4 @@
-package com.itmecasey.anvil.mixin;
+package com.itmecasey.anvil.mixin.memory.state_tables;
 
 import com.google.common.collect.ImmutableList;
 import com.itmecasey.anvil.memory.CompactState;
@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(StateDefinition.class)
-public abstract class StateTablesDefinitionMixin {
+public abstract class StateDefinitionMixin {
     @Redirect(method = "createMultiPropertyStates", at = @At(value = "INVOKE", target = "Ljava/util/Map;forEach(Ljava/util/function/BiConsumer;)V"))
     private static void anvil$skipNeighborTables(Map<?, ?> states, BiConsumer<?, ?> fill) {
     }
