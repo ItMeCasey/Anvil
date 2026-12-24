@@ -32,7 +32,11 @@ final class Micro {
     private Micro() {
     }
 
-    private static void time(String name, int operations, Runnable work) {
+    static void keep(Object result) {
+        sink += result == null ? 1 : result.hashCode() & 1;
+    }
+
+    static void time(String name, int operations, Runnable work) {
         long best = Long.MAX_VALUE;
         long end = System.nanoTime() + 4_000_000_000L;
         for (int round = 0; round < ROUNDS || round < ROUNDS * 20 && System.nanoTime() < end - 2_500_000_000L; round++) {
@@ -119,6 +123,7 @@ final class Micro {
             poi.add(barrel, net.minecraft.world.entity.ai.village.poi.PoiTypes.forState(Blocks.BARREL.defaultBlockState()).orElseThrow());
             poi.flush(village);
         });
+        MobCheck.bench(server, level);
         for (int size : new int[] {200, 2000, 60000}) {
             packets(size);
         }

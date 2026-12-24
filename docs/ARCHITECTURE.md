@@ -30,6 +30,11 @@ bench/                       scripts that run and compare
 | `logic.scheduled_ticks` | server | Block and fluid ticks: chunks are not scanned until the earliest tick is due |
 | `logic.random_ticks` | server | The same random positions, without building an object for blocks that do nothing |
 | `logic.fluid_spread` | server | The search for a drop does not walk ways longer than the best one found |
+| `logic.path_types` | server | What a block does to the places beside it is remembered next to the game's own path type cache, instead of asking 24 neighbors for every step |
+| `logic.brain` | server | Behaviors and memories are walked as arrays, in the order of the game's nested maps |
+| `logic.line_of_sight` | both | Seeing is a yes or no: air is skipped, no hit result is built, each chunk section is read once |
+| `logic.nearest_target` | server | A candidate farther away than the best so far is not tested; the nearby-mob sensor measures each distance once |
+| `logic.explosions` | server | Each block is looked up once per explosion; entities of one class in the same place are exposed once |
 | `culling.entities` | client | Entities covered by solid blocks are not drawn |
 | `culling.block_entities` | client | The same for chests, signs, heads and other block entities |
 | `culling.gui_batching` | client | GUI vertex buffers are mapped once per frame, bound textures are not bound again |

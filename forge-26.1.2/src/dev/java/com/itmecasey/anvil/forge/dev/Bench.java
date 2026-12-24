@@ -9,8 +9,10 @@ import net.minecraftforge.event.server.ServerStartedEvent;
 
 /** Server baseline (ANVIL_BENCH=1): builds a fixed scene, warms up, times ticks, dumps the heap and stops the server. */
 public final class Bench {
-    private static final int WARMUP = 600;
-    private static final int SAMPLES = 1200;
+    /** ANVIL_QUICK: only the mob, path and explosion times, for repeating them often. */
+    private static final boolean QUICK = System.getenv("ANVIL_QUICK") != null;
+    private static final int WARMUP = QUICK ? 300 : 600;
+    private static final int SAMPLES = QUICK ? 100 : 1200;
     private static final long[] TIMES = new long[SAMPLES];
     private static int tick = -1;
     private static long start;
@@ -58,6 +60,13 @@ public final class Bench {
                 .filter(block -> block.getStateDefinition().getPossibleStates().size() >= 1000)
                 .forEach(block -> System.out.println("BENCH states " + net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block)
                         + " " + block.getStateDefinition().getPossibleStates().size()));
+        if (QUICK) {
+            MobCheck.bench(server, server.overworld());
+            System.out.println("BENCH DONE");
+            tick = -1;
+            server.halt(false);
+            return;
+        }
         Micro.run(server);
         System.gc();
         System.out.println("BENCH heap_used_mb=" + ManagementFactory.getMemoryMXBean().getHeapMemoryUsage().getUsed() / 1048576);

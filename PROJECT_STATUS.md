@@ -12,6 +12,7 @@ Spend: none
 ## Optimizations, Forge 26.1.2
 - [x] Memory: state tables, face arrays, quads, identifiers, unbaked models (w:4)
 - [x] Logic: entity and block collision, points of interest, hoppers, scheduled ticks, random ticks, fluids (w:5)
+- [x] Mobs and explosions: path types, brains, line of sight, nearest target, explosions (w:4)
 - [x] Culling and drawing: entities, block entities, GUI, particles (w:4)
 - [x] Network: packet compression, saving points of interest (w:2)
 - [x] Startup: model dependencies, multipart models, shape caches (w:4)

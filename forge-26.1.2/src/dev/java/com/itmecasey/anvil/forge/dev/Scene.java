@@ -98,6 +98,10 @@ final class Scene {
             case 600 -> run(server, "fill 6 -57 66 8 -57 68 minecraft:air", "setblock 26 -57 80 minecraft:air", "item replace block 76 -58 0 container.0 with minecraft:music_disc_cat");
             case 700 -> run(server, "setblock 60 -60 0 minecraft:barrel", "item replace block 44 -57 0 container.0 with minecraft:raw_gold 5", "item replace block 45 -58 0 container.0 with minecraft:coal 2");
             case 800 -> run(server, "data merge block 48 -57 0 {Items:[{Slot:0b,id:\"minecraft:pumpkin_pie\",count:20}]}", "setblock 60 -58 0 minecraft:chest", "item replace block 60 -58 0 container.1 with minecraft:bread 6");
+            // a chain of explosions through mixed blocks, one of them in water
+            case 850 -> run(server, "fill 90 -60 60 108 -53 78 minecraft:stone", "fill 92 -58 62 96 -56 66 minecraft:barrel", "fill 100 -58 62 104 -56 76 minecraft:oak_stairs",
+                    "fill 92 -57 70 96 -57 74 minecraft:water", "fill 98 -60 60 98 -53 78 minecraft:obsidian", "fill 105 -56 70 107 -54 76 minecraft:tnt");
+            case 900 -> run(server, "summon minecraft:tnt 94.5 -52.5 64.5 {fuse:1}", "summon minecraft:tnt 94.5 -56.0 72.5 {fuse:3}", "summon minecraft:tnt 103.5 -53.0 71.5 {fuse:5}");
             default -> {
             }
         }

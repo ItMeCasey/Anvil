@@ -53,6 +53,7 @@ public final class SelfTest {
             Scene.run(server, "fill -60 -60 60 -30 -56 90 minecraft:oak_stairs", "fill -58 -58 62 -40 -57 80 minecraft:air", "fill -50 -60 64 -40 -60 74 minecraft:oak_fence",
                     "setblock 0 -59 0 minecraft:shulker_box", "summon minecraft:shulker -38 -60 -40", "summon minecraft:minecart -30 -60 -40", "summon minecraft:happy_ghast -20 -58 -42",
                     "summon minecraft:ender_dragon -10 -40 -10 {NoAI:1b}");
+            MobCheck.scene(server);
             tick = 0;
             server.tickRateManager().requestGameToSprint(100_000);
         });
@@ -95,6 +96,11 @@ public final class SelfTest {
         guarded("points of interest", () -> pointsOfInterest(level));
         guarded("scheduled ticks", SelfTest::scheduledTicks);
         guarded("hoppers", () -> hoppers(level));
+        guarded("nearest target", () -> MobCheck.nearest(level, SelfTest::check));
+        guarded("line of sight", () -> MobCheck.sight(level, SelfTest::check));
+        guarded("brains", () -> MobCheck.minds(level, SelfTest::check));
+        guarded("explosions", () -> MobCheck.explosions(level, SelfTest::check));
+        guarded("path types", () -> MobCheck.paths(server, level, SelfTest::check));
         guarded("compression", SelfTest::compression);
         guarded("poi saving", () -> poiSaving(level));
         System.out.println("SELFTEST DONE failures=" + failures);

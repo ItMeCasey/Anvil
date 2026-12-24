@@ -22,7 +22,19 @@
     "random_ticks.LevelRandomAccessor",
     "random_ticks.ServerLevelMixin",
     "fluid_spread.FlowingFluidMixin",
-    "fluid_spread.SpreadContextMixin"
+    "fluid_spread.SpreadContextMixin",
+    "path_types.BlockMixin",
+    "path_types.FluidMixin",
+    "path_types.PathNavigationRegionMixin",
+    "path_types.PathTypeCacheMixin",
+    "path_types.PathfindingContextAccessor",
+    "path_types.WalkNodeEvaluatorMixin",
+    "brain.BrainMixin",
+    "line_of_sight.LivingEntityMixin",
+    "nearest_target.NearestLivingEntitySensorMixin",
+    "nearest_target.ServerLevelMixin",
+    "explosions.LevelChunkMixin",
+    "explosions.ServerExplosionMixin"
   ],
   "client": [],
   "injectors": {
