@@ -12,6 +12,9 @@ between equal runs; the numbers per operation and the paired ones do not. "All m
 | `bash bench/clients.sh vanilla\|allmods 2` | Client: frame time in seven views, heap, and a pixel comparison of the pictures |
 | `python bench/client.py shadows JAR on [no-pack]` | A shader mod's jar with our own small pack: mobs behind walls, only their shadows in view |
 | `python bench/server.py run vanilla logic.hopper_sleep` | Only the named switches on |
+| `bash bench/gen.sh` | World generation: every block, biome and height of fixed places in all three dimensions, off, off and on |
+| `python bench/server.py gen off` | Time per new chunk; `gensteps` times setting up, filling and surface alone on one thread |
+| `python bench/hot.py RUN.jfr THREAD [METHOD]` | Hot methods of one thread, and what makes its garbage |
 | `python bench/histogram.py A B` | Which classes take more or less heap |
 | `python bench/profile.py results/<run>/run.jfr` | Share of the server tick per system |
 | `python bench/startup.py results/<run>/run.jfr` | Where the startup time goes |
@@ -30,6 +33,9 @@ Self test: `MOD_SELFTEST=1 ./gradlew runServer -PdevTools`. Rules: one PC, one r
 | Server tick, all mods, all switches with lighting, mean (two runs each) | 25.9 and 26.1 ms | 19.6 and 20.9 ms |
 | the same, slowest 1% | 65.4 and 63.6 ms | 46.5 and 44.0 ms |
 | Server tick, all mods, slowest 1% | 38.3 and 45.4 ms | 37.7 and 48.6 ms |
+| New chunk, Overworld, processor time (all runs) | 124 to 139 ms | 88 to 119 ms |
+| New chunk, Nether, processor time | 62 to 77 ms | 41 to 47 ms |
+| New chunk, End, processor time | 18 to 26 ms | 13 to 15 ms |
 | Server heap, vanilla | 216 MB | 219 MB |
 | Server heap, all mods | 505 MB | 398 MB |
 | Client heap, vanilla | 270 and 273 MB | 269 and 267 MB |
@@ -87,6 +93,14 @@ In vanilla the saving (3 to 5 MB) is about what loading the mixins costs.
 | `startup.model_dependencies` | 49.9 to 64.6 s | 0.09 s | all mods, busy PC; runs beside the next row, so do not add them |
 | `startup.multipart_models` | 22.1 to 36.7 s | 0.7 s | the same; 511,245 states share 24,779 models |
 | `startup.shape_cache` | 4.6 to 4.8 s | 1.6 to 2.0 s | all mods, at startup and at every world open; 713,972 states share 20,966 caches |
+| all `worldgen` switches | 37.8 and 41.0 ms | 23.7 and 33.0 ms | setting up, filling and surface of one Overworld chunk, processor time of one thread; Nether 17.8 and 22.2 ms, 9.3 and 14.3 ms; End 6.2 and 8.1 ms, 2.7 and 4.6 ms. The second run with it on shared the PC with a game client |
+| `worldgen.noise` | 253 to 351 ns | 205 to 223 ns | per noise value. **Lost in noise** for a whole chunk |
+| `worldgen.end_islands` | 17.0 to 18.6 us | 6.4 to 7.6 us | per point in the End |
+| `worldgen.terrain_fill` | 23.2 to 25.7 ms | 24.6 ms | filling an Overworld chunk with only this switch on: **no gain** alone |
+| `worldgen.function_hashes` | 4.3 to 4.8 ms | 4.0 ms | setting up the terrain formula, per Overworld chunk with only this switch on: **within noise** |
+| `worldgen.surface_rules` | 10.3 to 10.5 ms | 7.8 ms | surface of an Overworld chunk; Nether 14.4 to 17.1 ms, 9.8 ms |
+| `worldgen.biome_search` | 15.1 to 23.8 us | 8.9 to 11.1 us | per search |
+| `worldgen.block_writes` | 23.2 to 25.7 ms | 29.5 ms | filling an Overworld chunk with only this switch on: **no gain** seen |
 | the three `startup` switches together | 549 to 551 MB | 529 to 530 MB | client heap, all mods |
 
 The rows from `logic.path_types` to `logic.explosions` are the range of four short runs each way (`ANVIL_QUICK=1 python bench/server.py run vanilla on`).
@@ -96,16 +110,23 @@ The `light` rows are times on the light thread (server) or the render thread (cl
 
 Tried and taken out: a search for a new chunk's light blocks without creating a position per block (118 to 129 us off, 125 to 147 us on). Also a shortcut for the flag checks of `GoalSelector`. It was slower (316 to 569 ns off, 335 to 615 ns on).
 
+World generation was measured on a busy PC. A new chunk also needs caves, features, structures and light, which Anvil leaves alone, so a whole chunk gains less than its three heavy steps.
+With one switch on, `gensteps` shows a clear gain only for the surface rules; the filling gets faster with all of them together.
+Elapsed time moves too much to trust: 79 and 48 ms in one pair for the Overworld, 94 and 103 ms in another.
+
+Tried and taken out: a faster simplex noise (75.6 ns off, 83.8 ns on).
+
 ## Text in the world
 
 Not built, because the game already does it: the glyphs of 200 name tags use one render type from the first to the last, so they go out together.
 
 ## Same behavior
 
-- Self test, 29 checks, no failures: 475,586 state changes, 1224 entity and 13,648 block collision searches, 300 point of interest searches,
+- Self test, 34 checks, no failures: 475,586 state changes, 1224 entity and 13,648 block collision searches, 300 point of interest searches,
   5532 scheduled ticks in order, 400 packets byte for byte, seven ways to wake a hopper, points of interest read back from disk.
 - Mobs and explosions: 38,736 path types, 20,000 looks, 400 target searches, 64,459 behavior steps in order, 277,716 exploded blocks in order, 4000 exposures, 2287 pushes: 0 wrong.
 - Light: 360 rounds of changes in three made-up worlds and the loaded level, 1,197,092 steps: every light value, every section reported to players and every step count the same as the game's own engine.
+- World generation: 963 hashes of terrain, biomes, heights, features and caves in three dimensions are the same with Anvil off and on, in vanilla and with all 38 mods, and with a surface rule Anvil does not know. Features are made one chunk at a time for this, because the game itself is not repeatable when neighbors race.
 - `bench/world.sh`: Anvil on equals off, and off equals off. A chain of TNT is part of it, and every light value is in the comparison.
 - Pictures, vanilla: behind a wall, wall with holes, from the side, no wall, inventory: 0 of 921,600 pixels differ. Name tags and signs: 61 pixels, against 84 between two runs with Anvil off.
 - Pictures, all mods: the same five views: 0 of 921,600 pixels differ. Name tags and signs vary at letter edges from run to run: 1595 and 418 pixels off against on, 1434 off against off.

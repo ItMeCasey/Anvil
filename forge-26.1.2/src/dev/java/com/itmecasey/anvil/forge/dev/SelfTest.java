@@ -101,6 +101,7 @@ public final class SelfTest {
         guarded("brains", () -> MobCheck.minds(level, SelfTest::check));
         guarded("explosions", () -> MobCheck.explosions(level, SelfTest::check));
         guarded("light", () -> LightCheck.run(level, SelfTest::check));
+        guarded("world generation", () -> GenCheck.run(level, SelfTest::check));
         guarded("path types", () -> MobCheck.paths(server, level, SelfTest::check));
         guarded("compression", SelfTest::compression);
         guarded("poi saving", () -> poiSaving(level));
@@ -315,6 +316,8 @@ public final class SelfTest {
         String h = "47 100 47";
         String t = "48 100 47";
         String s = "47 101 47";
+        // The world is kept between runs, and setting the same block again would keep the last run's items.
+        Scene.run(server, "kill @e[type=item]", "setblock " + s + " minecraft:air", "setblock 46 101 47 minecraft:air", "setblock " + h + " minecraft:air", "setblock " + t + " minecraft:air");
         Scene.run(server, "setblock " + h + " minecraft:hopper[facing=east]", "setblock " + t + " minecraft:barrel");
         tickHopper(level, hopper, 40);
         Scene.run(server, "item replace block " + h + " container.0 with minecraft:stone 1");

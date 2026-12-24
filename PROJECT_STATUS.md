@@ -6,7 +6,7 @@ Spend: none
 
 ## Foundation
 - [x] Repository, pinned scaffold and Command Center entry (w:1)
-- [x] One switch per optimization, mixin files split into memory, logic, culling and network (w:2)
+- [x] One switch per optimization, mixin files split into one file per module (w:2)
 - [x] Architecture, conflict matrix and lean CLAUDE.md (w:1)
 
 ## Optimizations, Forge 26.1.2
@@ -14,6 +14,7 @@ Spend: none
 - [x] Logic: entity and block collision, points of interest, hoppers, scheduled ticks, random ticks, fluids (w:5)
 - [x] Mobs and explosions: path types, brains, line of sight, nearest target, explosions (w:4)
 - [x] Lighting: spreading, storage, sky sources (w:4)
+- [x] World generation: noise, terrain filling, surface rules, biome search (w:4)
 - [x] Culling and drawing: entities, block entities, GUI, particles (w:4)
 - [x] Shader mods: culling and batching step aside while a pack is on, tested with Opal (w:2)
 - [ ] Tested with OptiFine, and Opal with a well-known pack (w:2)

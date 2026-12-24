@@ -35,6 +35,13 @@ Risk: **low** = adds a field or a check. **Medium** = replaces the result of a m
 | `startup.model_dependencies` | `ModelManager.discoverModelDependencies` | repeated calls skipped | Low | A model that names other models each time it is asked |
 | `startup.multipart_models` | `MultiPartModel$Unbaked`, `KeyValueCondition`, multipart `Selector`, `StateHolder` accessor | result replaced | Medium | A mod that tells the multipart models of two states apart by reference. Conditions of other types are asked as before |
 | `startup.shape_cache` | `BlockStateBase.initCache`, `BlockBehaviour` accessor | result shared | Medium | A mod that writes into one state's shape cache would change it for states with the same shapes |
+| `worldgen.noise` | `ImprovedNoise.noise/sampleAndLerp`, `PerlinNoise.getValue` | body replaced | Medium | Another noise mod (C2ME-like) |
+| `worldgen.end_islands` | `EndIslandDensityFunction.getHeightValue`, `SimplexNoise` accessor | body replaced | Low | A mod that changes the shape of the End by a mixin on the same method |
+| `worldgen.terrain_fill` | `NoiseChunk`, `NoiseChunk$NoiseInterpolator`, `DensityFunctions$Ap2` | body replaced | High | Another terrain filling mod. Density functions of other mods are asked as before |
+| `worldgen.function_hashes` | the records in `DensityFunctions` | result kept | Low | A density function record that changes after it was made |
+| `worldgen.surface_rules` | `SurfaceSystem.buildSurface`, `SurfaceRules$Context`, the vanilla rules and conditions, `BiomeManager` | body skipped | High | A mixin on one vanilla surface rule or condition. Rules and conditions of other mods are kept in the tree and asked as before |
+| `worldgen.biome_search` | `Climate$RTree` nodes | body replaced | Medium | A mod that replaces the biome search (TerraBlender-like) |
+| `worldgen.block_writes` | `ProtoChunk.setBlockState`, `FluidState.isEmpty` | height map part skipped, answer kept | Medium | A mixin on the end of `ProtoChunk.setBlockState`; a fluid whose emptiness changes |
 
 ## By kind of mod
 
@@ -44,5 +51,6 @@ Risk: **low** = adds a field or a check. **Medium** = replaces the result of a m
 - **Shader mods:** while a shader pack is on, the `culling.*` switches step aside (`Shaders`): a mob behind a wall can still throw a shadow, and a pack can add data to each vertex. With the pack off they work as usual.
   Opal Shaders 1.1.0 is tested with a small pack of our own (`bench/shaderpack`), not with the well-known packs. Iris and its ports are asked through Iris's public API and OptiFine through `net.optifine.Config.isShaders`; neither has been run, and the OptiFine name is not confirmed.
   If a class is there but does not answer, a pack counts as on. A shader mod that is none of these is not noticed: turn off `culling.entities` and `culling.block_entities` for it.
+- **World generation mods:** data packs and new biomes, surface rules and density functions work; what Anvil does not know is asked the game's way. The terrain of all 38 ItMeCasey mods together is the same with Anvil off and on.
 - **Renderer mods that replace terrain drawing:** not tested.
 - **FerriteCore, ModernFix, Lithium ports:** overlap with `memory.*` and `logic.*`. Run one, or turn off the overlapping switches.

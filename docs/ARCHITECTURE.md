@@ -7,9 +7,9 @@ common/                      plain Java, no Minecraft or Forge import
   config/Switches            the list of switches, config/anvil.properties
 forge-26.1.2/                everything that depends on one Minecraft version and loader
   config/MixinPlugin         applies a mixin only when its switch is on
-  memory/ logic/ culling/ startup/   helpers and the interfaces the mixins add to game classes
+  memory/ logic/ culling/ startup/ worldgen/   helpers and the interfaces the mixins add to game classes
   mixin/<module>/<switch>/   the mixins; the package names the switch
-  resources/anvil.<module>.mixins.json   one per module: memory, logic, culling, network, startup
+  resources/anvil.<module>.mixins.json   one per module: memory, logic, culling, network, startup, worldgen
   src/dev/                   self test and benchmarks, compiled only with -PdevTools, never in the jar
 bench/                       scripts that run and compare
 ```
@@ -47,6 +47,13 @@ bench/                       scripts that run and compare
 | `startup.model_dependencies` | client | Each model is asked once which models it needs, not once per block state |
 | `startup.multipart_models` | client | Which parts a state shows is looked up by property value; states that show the same parts share one model |
 | `startup.shape_cache` | both | States with the same shapes share one set of shape facts; the game works these out at startup and at every world open |
+| `worldgen.noise` | server | Perlin noise reads its gradients from one flat table and skips octaves that do not exist |
+| `worldgen.end_islands` | server | Which places hold an End island is remembered; the game works 625 of them out again for every point |
+| `worldgen.terrain_fill` | server | Between the corners of a terrain cell only the values that are read are worked out, and a cell that is all one side of the surface is filled at once |
+| `worldgen.function_hashes` | server | The parts of the terrain formula keep their hash; the game walks the whole formula for each lookup |
+| `worldgen.surface_rules` | server | The surface rules become one tree in which equal conditions are asked once per block or column; the biome lookup remembers its corners |
+| `worldgen.biome_search` | server | The biome search reads its bounds from flat arrays and stops at the first one that is too far |
+| `worldgen.block_writes` | server | Setting a block in a chunk being made updates its height maps without walking two sets; a fluid state remembers whether it is empty |
 
 ## Hopper sleeping
 

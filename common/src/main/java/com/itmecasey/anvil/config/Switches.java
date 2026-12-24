@@ -20,7 +20,9 @@ public final class Switches {
             "logic.light_spread", "logic.light_storage", "logic.light_sources",
             "culling.entities", "culling.block_entities", "culling.gui_batching", "culling.particle_batching",
             "network.compression", "network.poi_saving",
-            "startup.model_dependencies", "startup.multipart_models", "startup.shape_cache");
+            "startup.model_dependencies", "startup.multipart_models", "startup.shape_cache",
+            "worldgen.noise", "worldgen.end_islands", "worldgen.terrain_fill", "worldgen.function_hashes",
+            "worldgen.surface_rules", "worldgen.biome_search", "worldgen.block_writes");
 
     private final Map<String, Boolean> values = new TreeMap<>();
 
