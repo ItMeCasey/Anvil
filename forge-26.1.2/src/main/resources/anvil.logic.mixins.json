@@ -34,7 +34,16 @@
     "nearest_target.NearestLivingEntitySensorMixin",
     "nearest_target.ServerLevelMixin",
     "explosions.LevelChunkMixin",
-    "explosions.ServerExplosionMixin"
+    "explosions.ServerExplosionMixin",
+    "light_spread.LayerLightSectionStorageMixin",
+    "light_spread.LightEngineMixin",
+    "light_spread.SkyLightSectionStorageMixin",
+    "light_storage.BlockDataMixin",
+    "light_storage.DataLayerStorageMapMixin",
+    "light_storage.LayerLightSectionStorageAccessor",
+    "light_storage.SkyDataMixin",
+    "light_storage.SkyLightSectionStorageMixin",
+    "light_sources.ChunkSkyLightSourcesMixin"
   ],
   "client": [],
   "injectors": {

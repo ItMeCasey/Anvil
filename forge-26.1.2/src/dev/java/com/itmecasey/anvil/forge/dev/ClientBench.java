@@ -46,6 +46,11 @@ public final class ClientBench {
     }
 
     public static void install() {
+        if (System.getenv("ANVIL_SHADOWS") != null) {
+            VIEWS.add(new View("shadows", true, ClientBench::shadows));
+            listen();
+            return;
+        }
         VIEWS.add(new View("behind_wall", true, ClientBench::crowdBehindWall));
         VIEWS.add(new View("wall_with_holes", true, () -> {
             for (int x = -24; x <= 24; x += 4) {
@@ -67,6 +72,17 @@ public final class ClientBench {
             game.particleEngine.clearParticles();
             game.setScreen(new CreativeModeInventoryScreen(game.player, game.player.connection.enabledFeatures(), false));
         }));
+        listen();
+    }
+
+    /** With a shader pack: mobs behind short walls, the sun low at the side, so only their shadows can be seen. */
+    private static void shadows() {
+        server("time set 1500", "tp @a 1000.5 -56 1000.5 0 18", "fill 1001 -60 1008 1004 -56 1008 minecraft:stone", "fill 1007 -60 1008 1013 -56 1008 minecraft:stone",
+                "summon minecraft:cow 1003.0 -60 1011.5 {NoAI:1b,Silent:1b,PersistenceRequired:1b}", "summon minecraft:cow 1010.8 -60 1011.5 {NoAI:1b,Silent:1b,PersistenceRequired:1b}",
+                "fill 1003 -60 1014 1003 -58 1014 minecraft:chest");
+    }
+
+    private static void listen() {
         TickEvent.ClientTickEvent.Post.BUS.addListener((TickEvent.ClientTickEvent.Post event) -> tick(Minecraft.getInstance()));
         TickEvent.RenderTickEvent.Post.BUS.addListener((TickEvent.RenderTickEvent.Post event) -> frame(Minecraft.getInstance()));
     }
@@ -102,7 +118,7 @@ public final class ClientBench {
             }
         }
         if (frame < 0 && --wait == 0) {
-            if (view == 0 && game.level.getEntityCount() < 384) {
+            if (view == 0 && game.level.getEntityCount() < (VIEWS.size() == 1 ? 3 : 384)) {
                 wait = SETTLE_TICKS; // The mobs are not here yet on a busy PC.
             } else if (view >= 0) {
                 frame = 0;
@@ -180,7 +196,7 @@ public final class ClientBench {
         Arrays.sort(sorted);
         View current = VIEWS.get(view);
         System.out.printf("BENCH view=%s cpu_ms=%.3f frame_ms_p50=%.3f p95=%.3f particles=%s%s%n", current.name, cpu, sorted[FRAMES / 2] / 1e6, sorted[FRAMES * 95 / 100] / 1e6,
-                game.particleEngine.countParticles(), occlusion());
+                game.particleEngine.countParticles(), occlusion() + " shaders=" + com.itmecasey.anvil.culling.Shaders.active());
         if (current.picture) {
             Path file = Path.of(System.getenv("ANVIL_BENCH_OUT"), current.name + ".png");
             Screenshot.takeScreenshot(game.getMainRenderTarget(), image -> save(image, file));

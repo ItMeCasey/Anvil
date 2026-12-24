@@ -1,6 +1,7 @@
 package com.itmecasey.anvil.mixin.culling.particle_batching;
 
 import com.itmecasey.anvil.culling.DrawBatching;
+import com.itmecasey.anvil.culling.Shaders;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
@@ -24,10 +25,12 @@ public abstract class QuadParticleRenderStateMixin {
     @Unique private static final boolean ANVIL$LITTLE_ENDIAN = ByteOrder.nativeOrder() == ByteOrder.LITTLE_ENDIAN;
 
     @Unique private @Nullable ByteBufferBuilder anvil$buffer;
+    @Unique private boolean anvil$shaders;
 
     @WrapOperation(method = "prepare", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/ByteBufferBuilder;exactlySized(I)Lcom/mojang/blaze3d/vertex/ByteBufferBuilder;"))
     private ByteBufferBuilder anvil$keepBuffer(int size, Operation<ByteBufferBuilder> original) {
-        if (!DrawBatching.particles) {
+        this.anvil$shaders = Shaders.active();
+        if (!DrawBatching.particles || this.anvil$shaders) {
             return original.call(size);
         }
         if (this.anvil$buffer == null) {
@@ -48,7 +51,7 @@ public abstract class QuadParticleRenderStateMixin {
     @Inject(method = "renderRotatedQuad", at = @At("HEAD"), cancellable = true)
     private void anvil$writeQuad(VertexConsumer builder, float x, float y, float z, float xRot, float yRot, float zRot, float wRot, float scale,
             float u0, float u1, float v0, float v1, int color, int light, CallbackInfo ci) {
-        if (!DrawBatching.particles || !ANVIL$LITTLE_ENDIAN || !(builder instanceof BufferBuilder) || ((BufferBuilderAccessor) builder).anvil$format() != DefaultVertexFormat.PARTICLE) {
+        if (!DrawBatching.particles || this.anvil$shaders || !ANVIL$LITTLE_ENDIAN || !(builder instanceof BufferBuilder) || ((BufferBuilderAccessor) builder).anvil$format() != DefaultVertexFormat.PARTICLE) {
             return;
         }
         ci.cancel();

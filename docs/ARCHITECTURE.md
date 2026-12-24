@@ -35,6 +35,9 @@ bench/                       scripts that run and compare
 | `logic.line_of_sight` | both | Seeing is a yes or no: air is skipped, no hit result is built, each chunk section is read once |
 | `logic.nearest_target` | server | A candidate farther away than the best so far is not tested; the nearby-mob sensor measures each distance once |
 | `logic.explosions` | server | Each block is looked up once per explosion; entities of one class in the same place are exposed once |
+| `logic.light_spread` | both | Light spreads in the game's own order, but stays in a chunk section or follows a link to the next one instead of finding it again for every block |
+| `logic.light_storage` | both | After a light update only the changed chunk columns are copied, not the table of all light data |
+| `logic.light_sources` | both | Finding where the sky ends in a new chunk skips the shape comparison for blocks without a light shape |
 | `culling.entities` | client | Entities covered by solid blocks are not drawn |
 | `culling.block_entities` | client | The same for chests, signs, heads and other block entities |
 | `culling.gui_batching` | client | GUI vertex buffers are mapped once per frame, bound textures are not bound again |

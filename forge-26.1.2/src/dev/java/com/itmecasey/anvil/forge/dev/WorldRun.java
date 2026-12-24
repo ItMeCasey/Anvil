@@ -127,9 +127,30 @@ public final class WorldRun {
                 items += item.getItem().getCount();
             }
         }
+        long light = light(level);
         System.out.println("WORLD tick=" + step + " blocks=" + Long.toHexString(blocks) + " containers=" + Long.toHexString(containers)
-                + " count=" + blockEntities + " items=" + items + " random=" + Long.toHexString(peek(level)));
+                + " count=" + blockEntities + " items=" + items + " light=" + Long.toHexString(light) + " random=" + Long.toHexString(peek(level)));
         System.out.print(detail);
+    }
+
+    /** Every light value, once the light thread has caught up with this tick. */
+    private static long light(ServerLevel level) {
+        var engine = level.getChunkSource().getLightEngine();
+        var done = new java.util.ArrayList<java.util.concurrent.CompletableFuture<?>>();
+        for (int x = 0; x < 7; x++) {
+            for (int z = 0; z < 7; z++) {
+                done.add(engine.waitForPendingTasks(x, z));
+            }
+        }
+        while (!done.stream().allMatch(java.util.concurrent.CompletableFuture::isDone)) {
+            engine.tryScheduleUpdate();
+            Thread.onSpinWait();
+        }
+        long hash = 0;
+        for (BlockPos pos : BlockPos.betweenClosed(0, -64, 0, 111, -30, 111)) {
+            hash = hash * 31 + level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, pos) * 16 + level.getBrightness(net.minecraft.world.level.LightLayer.SKY, pos);
+        }
+        return hash;
     }
 
     /** The next value of the level's random generator, without using it up. */

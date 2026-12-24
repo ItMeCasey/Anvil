@@ -17,6 +17,7 @@ public final class Switches {
             "logic.entity_lookup", "logic.block_collision", "logic.poi_search", "logic.hopper_sleep",
             "logic.scheduled_ticks", "logic.random_ticks", "logic.fluid_spread",
             "logic.path_types", "logic.brain", "logic.line_of_sight", "logic.nearest_target", "logic.explosions",
+            "logic.light_spread", "logic.light_storage", "logic.light_sources",
             "culling.entities", "culling.block_entities", "culling.gui_batching", "culling.particle_batching",
             "network.compression", "network.poi_saving",
             "startup.model_dependencies", "startup.multipart_models", "startup.shape_cache");

@@ -61,7 +61,11 @@ public final class Bench {
                 .forEach(block -> System.out.println("BENCH states " + net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block)
                         + " " + block.getStateDefinition().getPossibleStates().size()));
         if (QUICK) {
-            MobCheck.bench(server, server.overworld());
+            if (System.getenv("ANVIL_QUICK").startsWith("light")) {
+                LightCheck.bench(server.overworld());
+            } else {
+                MobCheck.bench(server, server.overworld());
+            }
             System.out.println("BENCH DONE");
             tick = -1;
             server.halt(false);

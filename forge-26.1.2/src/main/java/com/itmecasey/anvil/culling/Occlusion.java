@@ -72,7 +72,7 @@ public final class Occlusion {
         section = null;
         sectionX = Integer.MIN_VALUE;
         // Inside a block (spectators, sand on the head) everything would count as covered.
-        ready = !solid(Mth.floor(camera.x), Mth.floor(camera.y), Mth.floor(camera.z));
+        ready = !Shaders.active() && !solid(Mth.floor(camera.x), Mth.floor(camera.y), Mth.floor(camera.z));
     }
 
     /** Drops the references to the world when the frame is over. */

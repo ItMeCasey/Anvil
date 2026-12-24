@@ -1,6 +1,7 @@
 package com.itmecasey.anvil.mixin.culling.gui_batching;
 
 import com.itmecasey.anvil.culling.DrawBatching;
+import com.itmecasey.anvil.culling.Shaders;
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -27,10 +28,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class GuiRendererMixin {
     @Unique private final Map<GpuBuffer, GpuBuffer.MappedView> anvil$mapped = new IdentityHashMap<>();
     @Unique private final Object[] anvil$bound = new Object[6];
+    @Unique private boolean anvil$shaders;
+
+    @Inject(method = "recordDraws", at = @At("HEAD"))
+    private void anvil$begin(CallbackInfo ci) {
+        this.anvil$shaders = Shaders.active();
+    }
 
     @WrapOperation(method = "recordDraws", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/CommandEncoder;mapBuffer(Lcom/mojang/blaze3d/buffers/GpuBufferSlice;ZZ)Lcom/mojang/blaze3d/buffers/GpuBuffer$MappedView;"))
     private GpuBuffer.MappedView anvil$mapOnce(CommandEncoder encoder, GpuBufferSlice slice, boolean read, boolean write, Operation<GpuBuffer.MappedView> original) {
-        if (!DrawBatching.gui) {
+        if (!DrawBatching.gui || this.anvil$shaders) {
             return original.call(encoder, slice, read, write);
         }
         GpuBuffer.MappedView whole = this.anvil$mapped.computeIfAbsent(slice.buffer(), buffer -> original.call(encoder, buffer.slice(), read, write));
@@ -60,7 +67,7 @@ public abstract class GuiRendererMixin {
 
     @WrapWithCondition(method = "executeDraw", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/RenderPass;bindTexture(Ljava/lang/String;Lcom/mojang/blaze3d/textures/GpuTextureView;Lcom/mojang/blaze3d/textures/GpuSampler;)V"))
     private boolean anvil$bindOnce(RenderPass pass, String name, GpuTextureView texture, GpuSampler sampler) {
-        if (!DrawBatching.gui) {
+        if (!DrawBatching.gui || this.anvil$shaders) {
             return true;
         }
         int slot = (name.charAt(name.length() - 1) - '0') * 2;

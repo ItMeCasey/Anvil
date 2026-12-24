@@ -100,6 +100,7 @@ public final class SelfTest {
         guarded("line of sight", () -> MobCheck.sight(level, SelfTest::check));
         guarded("brains", () -> MobCheck.minds(level, SelfTest::check));
         guarded("explosions", () -> MobCheck.explosions(level, SelfTest::check));
+        guarded("light", () -> LightCheck.run(level, SelfTest::check));
         guarded("path types", () -> MobCheck.paths(server, level, SelfTest::check));
         guarded("compression", SelfTest::compression);
         guarded("poi saving", () -> poiSaving(level));

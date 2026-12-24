@@ -13,8 +13,10 @@ final class Unmixed extends ClassLoader {
         this.names = names;
     }
 
-    static Class<?> load(Class<?> type) throws ClassNotFoundException {
-        return new Unmixed(type.getClassLoader(), List.of(type.getName())).loadClass(type.getName());
+    /** The others are copied with it: classes that use each other's protected parts. */
+    static Class<?> load(Class<?> type, Class<?>... others) throws ClassNotFoundException {
+        List<String> names = java.util.stream.Stream.concat(java.util.stream.Stream.of(type), java.util.Arrays.stream(others)).map(Class::getName).toList();
+        return new Unmixed(type.getClassLoader(), names).loadClass(type.getName());
     }
 
     @Override

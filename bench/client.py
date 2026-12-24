@@ -2,9 +2,11 @@
 """Client benchmark on the hidden desktop, on this PC.
 
 client.py run vanilla|allmods on|off|NAMES   load time, heap, CPU time per frame in seven views, pictures of four of them
+client.py shadows JAR on|off|NAMES [no-pack]   the same with a shader mod and the pack in bench/shaderpack: only shadows of hidden mobs can be seen
 client.py diff A B                           pixels that differ between the pictures of two runs, e.g. client-vanilla-off client-vanilla-on
 
 Needs a world made by "server.py world off" once."""
+import json
 import os
 import shutil
 import subprocess
@@ -21,7 +23,11 @@ OPTIONS = ("onboardAccessibility:false", "tutorialStep:none", "skipMultiplayerWa
            "maxFps:260", "renderDistance:8", "simulationDistance:5", "renderClouds:\"false\"", "guiScale:2", "inactivityFpsLimit:\"minimized\"", "bobView:false", "fov:0.0")
 
 
-def run(profile, anvil):
+def shadows(jar, anvil, pack="pack"):
+    run(f"shadows-{pack}", anvil, Path(jar))
+
+
+def run(profile, anvil, shader_mod=None):
     out = ROOT / "bench" / "results" / f"client-{profile}-{anvil}"
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
@@ -38,6 +44,11 @@ def run(profile, anvil):
         for jar in MODS.glob("*.jar"):
             shutil.copy(jar, game / "mods")
     (game / "config").mkdir(exist_ok=True)
+    if shader_mod:
+        shutil.copy(shader_mod, game / "mods")
+        (game / "shaderpacks").mkdir(exist_ok=True)
+        shutil.make_archive(str(game / "shaderpacks" / "AnvilTest"), "zip", ROOT / "bench" / "shaderpack")
+        (game / "config" / "opal.json").write_text(json.dumps({"enabled": profile.endswith("-pack") and "no-pack" not in profile, "pack": "AnvilTest.zip"}))
     (game / "config" / "anvil.properties").write_text(switches(anvil))
     # The studio's mods together go over Forge's limit for channel names; Forge then sometimes refuses the login (see BENCHMARKS.md).
     (game / "config" / "forge-common.toml").write_text("[general]\n\tchannelListLimit = 65536\n")
@@ -51,7 +62,7 @@ def run(profile, anvil):
     slot = (Path.home() / ".claude" / "tools" / "gradle-slot.sh").as_posix()
     # --offline also keeps gradle-slot from sending the game to the build PC, which has different hardware.
     command = f'"C:\\Program Files\\Git\\usr\\bin\\bash.exe" "{slot}" ./gradlew runClient -PdevTools --offline --no-daemon'
-    env = {**os.environ, "ANVIL_BENCH": "1", "ANVIL_BENCH_OUT": out.as_posix(), "ANVIL_RUN_DIR": FOLDER}
+    env = {**os.environ, "ANVIL_BENCH": "1", "ANVIL_BENCH_OUT": out.as_posix(), "ANVIL_RUN_DIR": FOLDER, **({"ANVIL_SHADOWS": "1"} if shader_mod else {})}
     subprocess.run(launcher + ["-Run", "-Desktop", DESKTOP, "-WorkDir", str(MODULE), "-RunDir", str(game), "-Command", command], env=env, check=True)
     text = ""
     deadline = time.time() + (800 if os.environ.get("ANVIL_CHECK") else 400)  # The checks repeat the slow way.
@@ -87,4 +98,4 @@ def diff(first, second):
 
 
 if __name__ == "__main__":
-    {"run": run, "diff": diff}[sys.argv[1]](*sys.argv[2:4])
+    {"run": run, "shadows": shadows, "diff": diff}[sys.argv[1]](*sys.argv[2:5])
