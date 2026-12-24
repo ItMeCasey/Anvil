@@ -25,7 +25,7 @@ public abstract class EntitySectionMixin implements Solid.Section {
 
     @Inject(method = "add", at = @At("RETURN"))
     private void anvil$add(EntityAccess added, CallbackInfo ci) {
-        if (added instanceof Entity entity && Solid.blocksOthers(entity)) {
+        if (added instanceof Entity entity && Solid.blocksOthers(entity.getClass())) {
             if (this.anvil$solidEntities == null) {
                 this.anvil$solidEntities = new ArrayList<>(2);
             }

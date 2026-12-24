@@ -1,6 +1,7 @@
 package com.itmecasey.anvil.forge.dev;
 
 import com.itmecasey.anvil.culling.DrawBatching;
+import com.itmecasey.anvil.culling.Occlusion;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
@@ -28,7 +29,12 @@ import net.minecraft.client.renderer.chunk.VisGraph;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.block.state.BlockState;
 import org.joml.Quaternionf;
 
@@ -215,6 +221,46 @@ final class DrawBench {
             }
         }
         return builder.buildOrThrow();
+    }
+
+    /** Walls with holes and loose blocks in the air: whatever counts as covered must be out of reach of every line from the eye. */
+    static void covers(Minecraft game) {
+        Random random = new Random(14);
+        BlockPos corner = game.player.blockPosition().atY(100);
+        int covered = 0;
+        int asked = 0;
+        int wrong = 0;
+        for (int world = 0; world < 24; world++) {
+            for (BlockPos pos : BlockPos.betweenClosed(corner, corner.offset(23, 15, 15))) {
+                int x = pos.getX() - corner.getX();
+                boolean solid = world % 3 == 0 ? x == 8 && random.nextInt(30) != 0 : world % 3 == 1 ? x > 6 && x < 11 && random.nextInt(4) != 0 : x > 5 && x < 16 && random.nextInt(2) == 0;
+                game.level.setBlock(pos, solid ? Blocks.STONE.defaultBlockState() : Blocks.AIR.defaultBlockState(), 16);
+            }
+            for (int i = 0; i < 400; i++) {
+                Vec3 eye = new Vec3(corner.getX() + random.nextDouble() * 5, corner.getY() + 2 + random.nextDouble() * 12, corner.getZ() + 1 + random.nextDouble() * 14);
+                double size = 0.5 + random.nextDouble() * 2;
+                Vec3 low = new Vec3(corner.getX() + 11 + random.nextDouble() * 9, corner.getY() + 3 + random.nextDouble() * 9, corner.getZ() + 3 + random.nextDouble() * 9);
+                AABB box = new AABB(low, low.add(size, 0.5 + random.nextDouble() * 2, size));
+                Occlusion.beginFrame(game.level, eye);
+                asked++;
+                if (!Occlusion.covered(box)) {
+                    continue;
+                }
+                covered++;
+                for (int ray = 0; ray < 300; ray++) {
+                    Vec3 to = new Vec3(Mth.lerp(random.nextDouble(), box.minX, box.maxX), Mth.lerp(random.nextDouble(), box.minY, box.maxY), Mth.lerp(random.nextDouble(), box.minZ, box.maxZ));
+                    if (game.level.clip(new ClipContext(eye, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, game.player)).getType() == HitResult.Type.MISS) {
+                        wrong++;
+                        break;
+                    }
+                }
+            }
+        }
+        Occlusion.endFrame();
+        for (BlockPos pos : BlockPos.betweenClosed(corner, corner.offset(23, 15, 15))) {
+            game.level.setBlock(pos, Blocks.AIR.defaultBlockState(), 16);
+        }
+        report(wrong == 0 && covered > asked / 20, "covered boxes (" + asked + " boxes, " + covered + " covered, " + wrong + " of them can be seen)");
     }
 
     static void graphs() {

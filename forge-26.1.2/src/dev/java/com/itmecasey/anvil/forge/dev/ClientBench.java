@@ -62,8 +62,9 @@ public final class ClientBench {
         VIEWS.add(new View("wall_from_the_side", true, () -> server("tp @a 962.5 -58 1004.5 -50 5")));
         VIEWS.add(new View("no_wall", true, () -> server("fill 965 -60 1010 1035 -40 1010 minecraft:air", "tp @a 1000.5 -56 1000.5 0 10")));
         VIEWS.add(new View("text", true, ClientBench::text));
+        VIEWS.add(new View("edges", true, ClientBench::edges));
         VIEWS.add(new View("particles", false, () -> {
-            server("tick unfreeze", "tp @a 1000.5 -58 1000.5 180 0"); // Frozen ticks would freeze particles too.
+            server("fill 980 -60 970 1021 -48 974 minecraft:air", "kill @e[tag=edges]", "tick unfreeze", "tp @a 1000.5 -58 1000.5 180 0"); // Frozen ticks would freeze particles too.
             particles = true;
         }));
         VIEWS.add(new View("inventory", true, () -> {
@@ -73,6 +74,15 @@ public final class ClientBench {
             game.setScreen(new CreativeModeInventoryScreen(game.player, game.player.connection.enabledFeatures(), false));
         }));
         listen();
+    }
+
+    /** Models that reach out of their boxes, behind a wall just wide enough for the boxes: snouts, horse heads and text drawn through blocks must stay visible. */
+    private static void edges() {
+        server("tp @a 1000.0 -57 984.5 180 0", "fill 996 -60 973 1003 -57 973 minecraft:stone", "fill 994 -56 973 999 -52 973 minecraft:stone",
+                "setblock 996 -59 972 minecraft:dragon_head[rotation=12]", "setblock 1003 -59 972 minecraft:dragon_head[rotation=4]",
+                "summon minecraft:horse 998.7 -56 971.5 {NoAI:1b,NoGravity:1b,Silent:1b,PersistenceRequired:1b,Tags:[edges],Rotation:[-90f,0f]}",
+                "summon minecraft:text_display 1000.0 -58.5 971.8 {Tags:[edges],see_through:1b,width:1f,height:1f,text:\"Seen through\"}",
+                "tick step 5"); // A text display shows nothing before its first tick.
     }
 
     /** With a shader pack: mobs behind short walls, the sun low at the side, so only their shadows can be seen. */
@@ -153,6 +163,7 @@ public final class ClientBench {
         if (++view == VIEWS.size()) {
             if (VIEWS.size() > 1) {
                 DrawBench.terrain(game);
+                DrawBench.covers(game);
             }
             System.out.println("BENCH DONE");
             game.stop();

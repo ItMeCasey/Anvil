@@ -31,7 +31,7 @@ public abstract class LevelMixin implements LevelAccessor {
         AABB area = testArea.inflate(1.0E-7);
         Predicate<Entity> blocks = source == null ? EntitySelector.CAN_BE_COLLIDED_WITH : EntitySelector.NO_SPECTATORS.and(source::canCollideWith);
         List<Entity> found;
-        if (Solid.onlyStopsAtSolid(source) && this.getEntities() instanceof Solid.Lookup lookup) {
+        if (Solid.onlyStopsAtSolid(source) && !Solid.searchesItself((Level) (Object) this) && this.getEntities() instanceof Solid.Lookup lookup) {
             found = new ArrayList<>();
             lookup.anvil$collectSolid(area, entity -> {
                 if (entity != source && blocks.test(entity)) {

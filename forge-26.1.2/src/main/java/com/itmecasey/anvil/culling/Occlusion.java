@@ -9,7 +9,9 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Tells whether full solid blocks cover every sampled point of a box as seen from the camera. Render thread only.
+ * Tells whether full solid blocks cover a whole box as seen from the camera. Render thread only.
+ * The sides of the box that face the camera are cut into patches. A patch is covered when, in some layer of blocks on the way, every block
+ * that a line from the camera to the patch can enter is solid. So a hole of any size shows what is behind it; when in doubt, the object is shown.
  * An answer is kept for a moment, and a frame spends a limited time on new ones. Objects take turns, and one whose answer is too old is shown.
  */
 public final class Occlusion {
@@ -17,14 +19,15 @@ public final class Occlusion {
     private static final long VISIBLE_MS = 250;
     private static final long TOO_OLD_MS = 150;
     private static final long FRAME_BUDGET_NS = 1_000_000;
-    /** Half a block, with the half block of margin around the box, so a one-block hole cannot fall between two samples. */
-    private static final double SPACING = 0.5;
+    /** Patches are cut in four down to this size. */
+    private static final double SMALLEST = 0.3;
     private static final double MAX_SIZE = 6;
     /** Callers grow the box by this much on every side. */
     public static final double MARGIN = 0.5;
-    private static final double[] POINTS_X = new double[16];
-    private static final double[] POINTS_Y = new double[16];
-    private static final double[] POINTS_Z = new double[16];
+    /** The patch being looked at, low and high ends per axis, and the camera. */
+    private static final double[] LOW = new double[3];
+    private static final double[] HIGH = new double[3];
+    private static final double[] EYE = new double[3];
 
     public static long hidden;
     public static long shown;
@@ -37,10 +40,9 @@ public final class Occlusion {
     /** Only answers that ran out before this time are renewed, so nobody gets a second turn while others still wait. */
     private static long turn;
     private static boolean waiting;
-    private static int blockerX;
-    private static int blockerY;
-    private static int blockerZ;
-    private static boolean blocker;
+    /** The layer that covered the last patch most likely covers the next one. */
+    private static int coverAxis;
+    private static int coverLayer;
     private static boolean ready;
     private static int sectionX;
     private static int sectionY;
@@ -68,7 +70,10 @@ public final class Occlusion {
             turn = now;
         }
         waiting = false;
-        blocker = false;
+        coverAxis = -1;
+        EYE[0] = camera.x;
+        EYE[1] = camera.y;
+        EYE[2] = camera.z;
         section = null;
         sectionX = Integer.MIN_VALUE;
         // Inside a block (spectators, sand on the head) everything would count as covered.
@@ -110,8 +115,8 @@ public final class Occlusion {
         return result;
     }
 
-    /** True only when no sampled point on the sides facing the camera can be seen. */
-    static boolean covered(AABB box) {
+    /** True only when every patch of the sides facing the camera is covered. */
+    public static boolean covered(AABB box) {
         double sizeX = box.maxX - box.minX;
         double sizeY = box.maxY - box.minY;
         double sizeZ = box.maxZ - box.minZ;
@@ -119,60 +124,73 @@ public final class Occlusion {
         if (!(sizeX > 0 && sizeX <= MAX_SIZE && sizeY > 0 && sizeY <= MAX_SIZE && sizeZ > 0 && sizeZ <= MAX_SIZE) || box.contains(camera)) {
             return false;
         }
-        int countX = points(POINTS_X, box.minX, box.maxX);
-        int countY = points(POINTS_Y, box.minY, box.maxY);
-        int countZ = points(POINTS_Z, box.minZ, box.maxZ);
-        if (camera.x < box.minX || camera.x > box.maxX) {
-            double x = camera.x < box.minX ? box.minX : box.maxX;
-            for (int i = 0; i < countY; i++) {
-                for (int j = 0; j < countZ; j++) {
-                    if (seen(x, POINTS_Y[i], POINTS_Z[j])) {
-                        return false;
-                    }
-                }
+        for (int axis = 0; axis < 3; axis++) {
+            double low = axis == 0 ? box.minX : axis == 1 ? box.minY : box.minZ;
+            double high = axis == 0 ? box.maxX : axis == 1 ? box.maxY : box.maxZ;
+            if (EYE[axis] >= low && EYE[axis] <= high) {
+                continue; // The camera looks along these two sides; whatever it sees comes in through the others.
             }
-        }
-        if (camera.z < box.minZ || camera.z > box.maxZ) {
-            double z = camera.z < box.minZ ? box.minZ : box.maxZ;
-            for (int i = 0; i < countY; i++) {
-                for (int j = 0; j < countX; j++) {
-                    if (seen(POINTS_X[j], POINTS_Y[i], z)) {
-                        return false;
-                    }
-                }
-            }
-        }
-        if (camera.y < box.minY || camera.y > box.maxY) {
-            double y = camera.y < box.minY ? box.minY : box.maxY;
-            for (int i = 0; i < countX; i++) {
-                for (int j = 0; j < countZ; j++) {
-                    if (seen(POINTS_X[i], y, POINTS_Z[j])) {
-                        return false;
-                    }
-                }
+            LOW[0] = box.minX;
+            LOW[1] = box.minY;
+            LOW[2] = box.minZ;
+            HIGH[0] = box.maxX;
+            HIGH[1] = box.maxY;
+            HIGH[2] = box.maxZ;
+            LOW[axis] = HIGH[axis] = EYE[axis] < low ? low : high;
+            if (!patchCovered((axis + 1) % 3, (axis + 2) % 3)) {
+                return false;
             }
         }
         return true;
     }
 
-    /** Evenly spread points, plus the edges of the object itself: the margin below a mob lies in the ground, and its feet may be all that shows. */
-    private static int points(double[] out, double min, double max) {
-        int steps = Mth.ceil((max - min) / SPACING);
-        int count = 0;
-        for (int i = 0; i <= steps; i++) {
-            out[count++] = min + (max - min) * i / steps;
+    /** The patch in LOW and HIGH is flat; u and v are its two directions. */
+    private static boolean patchCovered(int u, int v) {
+        if (coverAxis >= 0 && layerCovers(coverAxis, coverLayer)) {
+            return true;
         }
-        out[count++] = min + MARGIN + 0.01;
-        out[count++] = max - MARGIN - 0.01;
-        return count;
-    }
-
-    /** Walks the blocks between the camera and the point, the point's own block included. */
-    private static boolean seen(double toX, double toY, double toZ) {
-        // Neighboring points are mostly covered by the same block.
-        if (blocker && crossesBlocker(toX, toY, toZ)) {
+        if (open((LOW[0] + HIGH[0]) / 2, (LOW[1] + HIGH[1]) / 2, (LOW[2] + HIGH[2]) / 2)) {
+            return false; // Most visible things are found out here.
+        }
+        for (int axis = 0; axis < 3; axis++) {
+            boolean up = LOW[axis] > EYE[axis];
+            if (!up && HIGH[axis] >= EYE[axis]) {
+                continue;
+            }
+            // From the first layer after the camera's own block to the one the nearest part of the patch lies in.
+            int step = up ? 1 : -1;
+            int last = up ? Mth.floor(LOW[axis]) : Mth.ceil(HIGH[axis]) - 1;
+            for (int layer = Mth.floor(EYE[axis]) + step; up ? layer <= last : layer >= last; layer += step) {
+                if (layerCovers(axis, layer)) {
+                    coverAxis = axis;
+                    coverLayer = layer;
+                    return true;
+                }
+            }
+        }
+        double sizeU = HIGH[u] - LOW[u];
+        double sizeV = HIGH[v] - LOW[v];
+        if (sizeU <= SMALLEST && sizeV <= SMALLEST) {
             return false;
         }
+        // Only the longer side is cut, so a tall patch becomes square first.
+        int cut = sizeU >= sizeV ? u : v;
+        double low = LOW[cut];
+        double high = HIGH[cut];
+        double middle = (low + high) / 2;
+        HIGH[cut] = middle;
+        boolean covered = patchCovered(u, v);
+        HIGH[cut] = high;
+        if (covered) {
+            LOW[cut] = middle;
+            covered = patchCovered(u, v);
+            LOW[cut] = low;
+        }
+        return covered;
+    }
+
+    /** Whether the line from the camera to this point meets no solid block, the point's own block included. */
+    private static boolean open(double toX, double toY, double toZ) {
         int x = Mth.floor(camera.x);
         int y = Mth.floor(camera.y);
         int z = Mth.floor(camera.z);
@@ -201,35 +219,56 @@ public final class Occlusion {
                 nextZ += perZ;
             }
             if (solid(x, y, z)) {
-                blocker = true;
-                blockerX = x;
-                blockerY = y;
-                blockerZ = z;
                 return false;
             }
         }
         return true;
     }
 
-    private static boolean crossesBlocker(double toX, double toY, double toZ) {
-        double enter = 0;
-        double leave = 1;
-        for (int axis = 0; axis < 3; axis++) {
-            double from = axis == 0 ? camera.x : axis == 1 ? camera.y : camera.z;
-            double way = (axis == 0 ? toX : axis == 1 ? toY : toZ) - from;
-            double low = (axis == 0 ? blockerX : axis == 1 ? blockerY : blockerZ) - from;
-            if (way == 0) {
-                if (low > 0 || low < -1) {
+    /** Whether all lines from the camera to the patch enter this layer of blocks, and through solid blocks only. */
+    private static boolean layerCovers(int axis, int layer) {
+        double eye = EYE[axis];
+        double way; // From the camera to the side of the layer that faces it.
+        double near; // From the camera to the nearest and the farthest part of the patch.
+        double far;
+        if (LOW[axis] > eye) {
+            way = layer - eye;
+            near = LOW[axis] - eye;
+            far = HIGH[axis] - eye;
+        } else if (HIGH[axis] < eye) {
+            way = eye - (layer + 1);
+            near = eye - HIGH[axis];
+            far = eye - LOW[axis];
+        } else {
+            return false;
+        }
+        if (way < 0 || way > near) {
+            return false;
+        }
+        double most = way / near;
+        double least = way / far;
+        int u = axis == 0 ? 1 : 0;
+        int v = axis == 2 ? 1 : 2;
+        int u0 = Mth.floor(EYE[u] + lower(LOW[u] - EYE[u], least, most) - 1.0E-6);
+        int u1 = Mth.floor(EYE[u] + upper(HIGH[u] - EYE[u], least, most) + 1.0E-6);
+        int v0 = Mth.floor(EYE[v] + lower(LOW[v] - EYE[v], least, most) - 1.0E-6);
+        int v1 = Mth.floor(EYE[v] + upper(HIGH[v] - EYE[v], least, most) + 1.0E-6);
+        for (int i = u0; i <= u1; i++) {
+            for (int j = v0; j <= v1; j++) {
+                if (!(axis == 0 ? solid(layer, i, j) : axis == 1 ? solid(i, layer, j) : solid(i, j, layer))) {
                     return false;
                 }
-                continue;
             }
-            double a = low / way;
-            double b = (low + 1) / way;
-            enter = Math.max(enter, Math.min(a, b));
-            leave = Math.min(leave, Math.max(a, b));
         }
-        return enter < leave;
+        return true;
+    }
+
+    private static double lower(double offset, double least, double most) {
+        return offset * (offset < 0 ? most : least);
+    }
+
+    private static double upper(double offset, double least, double most) {
+        return offset * (offset < 0 ? least : most);
     }
 
     private static boolean solid(int x, int y, int z) {

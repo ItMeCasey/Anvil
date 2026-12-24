@@ -1,13 +1,23 @@
 package com.itmecasey.anvil.logic;
 
 import java.util.List;
+import java.util.function.Predicate;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 import org.jspecify.annotations.Nullable;
 
 /** Which entity classes can block movement. Almost none do, so collision checks can skip the rest. */
 public final class Solid {
     private static final ClassValue<Boolean> BLOCKS_OTHERS = overrides("canBeCollidedWith");
     private static final ClassValue<Boolean> PICKS_WHAT_BLOCKS_IT = overrides("canCollideWith");
+
+    private static final ClassValue<Boolean> SEARCHES_ITSELF = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> level) {
+            return Overrides.owner(level, "getEntities", List.class, Entity.class, AABB.class, Predicate.class) != Level.class;
+        }
+    };
 
     private Solid() {
     }
@@ -19,11 +29,16 @@ public final class Solid {
 
     /** Collects solid entities whose box meets the area, in the order the game would visit them. */
     public interface Lookup {
-        void anvil$collectSolid(net.minecraft.world.phys.AABB area, java.util.function.Consumer<Entity> output);
+        void anvil$collectSolid(AABB area, java.util.function.Consumer<Entity> output);
     }
 
-    public static boolean blocksOthers(Entity entity) {
-        return BLOCKS_OTHERS.get(entity.getClass());
+    public static boolean blocksOthers(Class<?> entity) {
+        return BLOCKS_OTHERS.get(entity);
+    }
+
+    /** A mod's level that answers entity searches in its own way. */
+    public static boolean searchesItself(Level level) {
+        return SEARCHES_ITSELF.get(level.getClass());
     }
 
     /** Boats and minecarts also stop at pushable entities, so they need the full check. */
@@ -35,11 +50,7 @@ public final class Solid {
         return new ClassValue<>() {
             @Override
             protected Boolean computeValue(Class<?> type) {
-                try {
-                    return type.getMethod(method, Entity.class).getDeclaringClass() != Entity.class;
-                } catch (NoSuchMethodException e) {
-                    return true;
-                }
+                return Overrides.owner(type, method, boolean.class, Entity.class) != Entity.class;
             }
         };
     }

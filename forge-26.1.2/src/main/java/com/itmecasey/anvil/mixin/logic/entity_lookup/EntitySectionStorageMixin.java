@@ -38,7 +38,9 @@ public abstract class EntitySectionStorageMixin<T extends EntityAccess> implemen
         int yMax = SectionPos.posToSectionCoord(bb.maxY);
         int zMax = SectionPos.posToSectionCoord(bb.maxZ + 2.0);
         if (xMax < xMin || yMax < yMin || zMax < zMin
-                || (long) (xMax - xMin + 1) * (yMax - yMin + 1) * (zMax - zMin + 1) > ANVIL$MAX_DIRECT) {
+                // Each side first: the product of three sides as long as the world overflows.
+                || (long) xMax - xMin >= ANVIL$MAX_DIRECT || (long) yMax - yMin >= ANVIL$MAX_DIRECT || (long) zMax - zMin >= ANVIL$MAX_DIRECT
+                || (xMax - xMin + 1) * (yMax - yMin + 1) * (zMax - zMin + 1) > ANVIL$MAX_DIRECT) {
             return;
         }
         ci.cancel();

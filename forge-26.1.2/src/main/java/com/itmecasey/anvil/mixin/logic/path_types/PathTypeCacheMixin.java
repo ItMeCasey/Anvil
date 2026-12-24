@@ -40,6 +40,11 @@ public abstract class PathTypeCacheMixin implements PathEffects.Cache {
     }
 
     @Override
+    public void anvil$changed(BlockPos pos) {
+        this.anvil$effects[index(pos.asLong())] = null;
+    }
+
+    @Override
     public Object anvil$effect(BlockGetter level, BlockPos pos) {
         if (this.anvil$tags != PathEffects.tags) {
             this.anvil$tags = PathEffects.tags;

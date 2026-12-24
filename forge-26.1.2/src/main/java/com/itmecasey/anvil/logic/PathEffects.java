@@ -41,6 +41,9 @@ public final class PathEffects {
     /** On the game's cache of path types: NONE, ASK or a PathType. */
     public interface Cache {
         Object anvil$effect(BlockGetter level, BlockPos pos);
+
+        /** The block there changed. The game's own path type may stay until clients are told; what it does to its neighbors is asked fresh. */
+        void anvil$changed(BlockPos pos);
     }
 
     public interface Region {

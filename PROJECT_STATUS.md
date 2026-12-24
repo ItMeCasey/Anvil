@@ -27,6 +27,7 @@ Spend: none
 - [x] Self test against the unchanged game classes (w:3)
 - [x] Seeded machine world ends the same with Anvil off and on (w:3)
 - [x] Server measurements, vanilla and all mods (w:2)
+- [x] Reviewed by a second reader, and the findings fixed (w:2)
 - [x] Client measurements and picture comparison, vanilla and all mods (w:3)
 - [ ] Server tick with all mods measured again on a quiet PC (w:1)
 - [ ] Casey has played it and approved it (w:1)

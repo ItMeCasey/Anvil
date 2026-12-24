@@ -34,7 +34,8 @@ Self test: `MOD_SELFTEST=1 ./gradlew runServer -PdevTools`, or `ANVIL_SELFTEST=1
 | Server tick, all mods, all switches with lighting, mean (two runs each) | 25.9 and 26.1 ms | 19.6 and 20.9 ms |
 | the same, slowest 1% | 65.4 and 63.6 ms | 46.5 and 44.0 ms |
 | Server tick, all mods, slowest 1% | 38.3 and 45.4 ms | 37.7 and 48.6 ms |
-| Server tick, vanilla, all switches with movement, short runs (two each) | 18.8 and 26.6 ms | 11.2 and 13.8 ms |
+| Server tick, vanilla, all switches with movement, short runs (four each) | 18.8 to 26.6 ms | 11.1 to 13.8 ms |
+| Server tick, all mods, all switches with movement (two each) | 16.7 and 16.0 ms | 9.3 and 14.3 ms |
 | New chunk, Overworld, processor time (all runs) | 124 to 139 ms | 88 to 119 ms |
 | New chunk, Nether, processor time | 62 to 77 ms | 41 to 47 ms |
 | New chunk, End, processor time | 18 to 26 ms | 13 to 15 ms |
@@ -45,6 +46,7 @@ Self test: `MOD_SELFTEST=1 ./gradlew runServer -PdevTools`, or `ANVIL_SELFTEST=1
 | Client start to title screen, all mods | 163 and 171 s | 69 and 52 s |
 | Client start to title screen, vanilla | 53 and 39 s | 41 and 36 s |
 | Client frame, all mods, mobs behind a wall | 16.6 and 22.4 ms | 1.4 and 3.2 ms |
+| the same with the new cover test, one run each | 12.6 ms | 1.1 ms; wall with holes 11.6 and 3.2 ms; from the side 12.9 and 1.5 ms |
 | the same, wall with holes | 16.1 and 21.1 ms | 3.4 and 7.8 ms |
 | the same, from the side | 13.6 and 20.7 ms | 0.9 and 2.2 ms |
 | the same, no wall, before the vertex switches | 15.2 and 21.3 ms | 14.3 and 20.8 ms |
@@ -99,7 +101,7 @@ In vanilla the saving (3 to 5 MB) is about what loading the mixins costs.
 | `logic.light_sources` | 56 to 71 us | 37 to 43 us | where the sky ends, per new chunk |
 | `culling.entities`, `culling.block_entities` | 13.7 to 21.6 ms | 0.7 to 2.3 ms | frame with 384 mobs and 500 chests and heads behind a wall |
 | the same, wall with holes | 15.0 to 22.6 ms | 3.7 to 6.0 ms | |
-| the same, nothing covered | | 0.15 to 0.26 ms | cost of checking, per frame |
+| the same, nothing covered | | 0.05 ms | cost of checking, per frame; behind a wall 0.01 ms, wall with holes 0.18 ms |
 | `culling.particle_batching` | 7.12 and 7.73 ms | 6.16 and 6.86 ms | 11 to 14% less with 16,384 particles, alternating frames; 8 and 14% with all mods |
 | `culling.gui_batching` | 0.816 and 2.678 ms | 0.817 and 2.644 ms | **no gain**, creative inventory, alternating frames |
 | `culling.vertex_writing` | 87 us | 28 us | mob models, per 1000 vertices, only this switch on |
@@ -147,16 +149,17 @@ Not built, because the game already does it: the glyphs of 200 name tags use one
 
 ## Same behavior
 
-- Self test, 38 checks, no failures, alone and with all 38 mods: 475,586 state changes, 1224 entity and 13,648 block collision searches, 300 point of interest searches,
+- Self test, 43 checks, no failures, alone and with all 38 mods: 475,586 state changes, 1224 entity and 13,648 block collision searches, 300 point of interest searches,
   5532 scheduled ticks in order, 400 packets byte for byte, seven ways to wake a hopper, points of interest read back from disk.
 - Mobs and explosions: 38,736 path types, 20,000 looks, 400 target searches, 64,459 behavior steps in order, 277,716 exploded blocks in order, 4000 exposures, 2287 pushes: 0 wrong.
 - Movement: 200,000 full blocks asked every question a collision, a look or a join can ask; 60,000 ways through air; 140,000 heads in and around eleven kinds of blocks: 0 wrong.
 - Drawing, in the game: 64,384 vertices of 416 mob models byte for byte, 112 vertex formats and modes, 4000 visibility graphs, 300 sorted meshes, 98 chunk sections with 1,128,206 vertices: 0 wrong, also with all mods.
+- Covered or not: 9600 boxes behind walls with holes and loose blocks. 9108 counted as covered, and none of 300 lines from the eye into each of them got through.
 - Light: 360 rounds of changes in three made-up worlds and the loaded level, 1,197,092 steps: every light value, every section reported to players and every step count the same as the game's own engine.
 - World generation: 963 hashes of terrain, biomes, heights, features and caves in three dimensions are the same with Anvil off and on, in vanilla and with all 38 mods, and with a surface rule Anvil does not know. Features are made one chunk at a time for this, because the game itself is not repeatable when neighbors race.
 - `bench/world.sh`: Anvil on equals off, and off equals off. A chain of TNT is part of it, and every light value is in the comparison.
-- Pictures, vanilla: behind a wall, wall with holes, from the side, no wall, inventory: 0 of 921,600 pixels differ. Name tags and signs: 61 to 101 pixels, against 84 between two runs with Anvil off (a mob that moves).
-- Pictures, all mods: the same five views: 0 of 921,600 pixels differ. Name tags and signs vary at letter edges from run to run: 1595 and 418 pixels off against on, 1434 off against off.
+- Pictures (a pixel counts when it differs by more than 8 of 255), vanilla: behind a wall, wall with holes, from the side, no wall, inventory, and a view of snouts, a horse's nose and see-through text that reach past a wall: 0 of 921,600 pixels differ. Name tags and signs: 61 to 101 pixels, against 84 between two runs with Anvil off (a mob that moves).
+- Pictures, all mods: the same five views: 0 of 921,600 pixels differ. Name tags and signs vary at letter edges from run to run: 418 to 3591 pixels off against on, 1434 off against off. The view of what reaches past a wall: 6 pixels, at the letters.
 - One pixel in the view without a wall differs now and then. It is not Anvil: it also changes between two runs with Anvil off.
 - All mods, the latest runs: 0 pixels in four views. In the inventory two starter books can be in swapped slots: each mod gives its book in the order the mods started, which differs from run to run.
 - Pictures with Opal Shaders and our own shadow pack: shadows of mobs and chests behind walls are the same with Anvil off and on, 0 of 921,600 pixels in five of six runs. The first run, with Anvil off, differs from all others by 5066 pixels at the horizon. Run again with the vertex switches: 0 pixels. With the pack off: 0 pixels, and the mobs are hidden.
@@ -168,6 +171,13 @@ Not built, because the game already does it: the glyphs of 200 name tags use one
 - A moving camera. A hidden mob is checked again after 50 to 81 ms, so one that comes around a corner can appear a few frames late.
 - Large worlds, many players, and long play.
 - Mods of other authors.
+
+## Found by review
+
+A second pair of eyes went through all switches on 2026-12-24. Fixed. The checks for them fail on the old code, except that the endless search was not run there and the leak has none:
+an endless search for areas as large as the world, a crash with mod entities that name client classes, hoppers that slept through a furnace slot set by command
+and through a reload, path dangers set without telling clients, a memory leak of the particle buffer, and hidden things that could be seen: dragon head snouts, horse noses, see-through text
+and mobs behind a slanted slit.
 
 ## Seen while measuring, not caused by Anvil
 

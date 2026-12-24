@@ -21,12 +21,13 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Turns each particle once instead of once per corner, writes its vertices straight to the buffer, and keeps that buffer between frames. */
+/** Turns each particle once instead of once per corner, writes its vertices straight to the buffer, and keeps one buffer for all groups, which are filled one after the other. */
 @Mixin(QuadParticleRenderState.class)
 public abstract class QuadParticleRenderStateMixin {
     @Unique private static final boolean ANVIL$LITTLE_ENDIAN = ByteOrder.nativeOrder() == ByteOrder.LITTLE_ENDIAN;
 
-    @Unique private @Nullable ByteBufferBuilder anvil$buffer;
+    /** Shared, because groups come and go with every world and nothing would free a buffer of their own. */
+    @Unique private static @Nullable ByteBufferBuilder anvil$buffer;
     @Unique private boolean anvil$shaders;
 
     @WrapOperation(method = "prepare", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/ByteBufferBuilder;exactlySized(I)Lcom/mojang/blaze3d/vertex/ByteBufferBuilder;"))
@@ -35,15 +36,15 @@ public abstract class QuadParticleRenderStateMixin {
         if (!DrawBatching.particles || this.anvil$shaders) {
             return original.call(size);
         }
-        if (this.anvil$buffer == null) {
-            this.anvil$buffer = new ByteBufferBuilder(Math.max(size, 65536));
+        if (anvil$buffer == null) {
+            anvil$buffer = new ByteBufferBuilder(Math.max(size, 65536));
         }
-        return this.anvil$buffer;
+        return anvil$buffer;
     }
 
     @WrapOperation(method = "prepare", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/ByteBufferBuilder;close()V"))
     private void anvil$emptyBuffer(ByteBufferBuilder buffer, Operation<Void> original) {
-        if (buffer == this.anvil$buffer) {
+        if (buffer == anvil$buffer) {
             buffer.discard();
         } else {
             original.call(buffer);

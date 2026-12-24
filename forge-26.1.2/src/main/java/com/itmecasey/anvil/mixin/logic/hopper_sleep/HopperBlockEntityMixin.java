@@ -15,6 +15,7 @@ import net.minecraft.world.level.block.HopperBlock;
 import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.entity.FuelValues;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.ChestType;
@@ -39,6 +40,8 @@ public abstract class HopperBlockEntityMixin extends BlockEntity {
     @Unique private int[] anvil$x;
     @Unique private int[] anvil$z;
     @Unique private int[] anvil$stamps;
+    /** The game makes a new one at every reload, when what may go into a slot can change too. */
+    @Unique private @Nullable FuelValues anvil$fuels;
     @Unique private int anvil$minX;
     @Unique private int anvil$minY;
     @Unique private int anvil$minZ;
@@ -71,23 +74,19 @@ public abstract class HopperBlockEntityMixin extends BlockEntity {
     /** A hopper does not report these two through setChanged. */
     @Inject(method = "setItem", at = @At("HEAD"))
     private void anvil$itemSet(int slot, ItemStack stack, CallbackInfo ci) {
-        this.anvil$ownItemsChanged();
+        HopperSleep.itemsChanged(this.level, this.worldPosition);
     }
 
     @Inject(method = "removeItem", at = @At("HEAD"))
     private void anvil$itemRemoved(int slot, int count, CallbackInfoReturnable<ItemStack> cir) {
-        this.anvil$ownItemsChanged();
-    }
-
-    @Unique
-    private void anvil$ownItemsChanged() {
-        if (this.level != null && !this.level.isClientSide() && this.level.isLoaded(this.worldPosition)) {
-            ((HopperSleep.Columns) this.level.getChunkAt(this.worldPosition)).anvil$changed(this.worldPosition.getX(), this.worldPosition.getZ());
-        }
+        HopperSleep.itemsChanged(this.level, this.worldPosition);
     }
 
     @Unique
     private boolean anvil$unchanged(Level level) {
+        if (this.anvil$fuels != level.fuelValues()) {
+            return false;
+        }
         for (int i = 0; i < this.anvil$watched; i++) {
             if (((HopperSleep.Columns) this.anvil$chunks[i]).anvil$stamp(this.anvil$x[i], this.anvil$z[i]) != this.anvil$stamps[i]) {
                 return false;
@@ -105,6 +104,10 @@ public abstract class HopperBlockEntityMixin extends BlockEntity {
             this.anvil$stamps = new int[4];
         }
         BlockPos target = pos.relative(facing);
+        if (!level.isInWorldBounds(pos.offset(1, 0, 1)) || !level.isInWorldBounds(pos.offset(-1, 0, -1))) {
+            return; // Nothing to watch beyond the end of the world.
+        }
+        this.anvil$fuels = level.fuelValues();
         this.anvil$add(level, pos);
         if (!this.anvil$addContainer(level, pos.above()) || !this.anvil$addContainer(level, target)) {
             this.anvil$watched = 0;

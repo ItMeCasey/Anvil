@@ -50,13 +50,14 @@ public abstract class EntityMixin {
         int x1 = Mth.floor(Math.max(from.maxX, to.maxX) - shrink);
         int y1 = Mth.floor(Math.max(from.maxY, to.maxY) - shrink);
         int z1 = Mth.floor(Math.max(from.maxZ, to.maxZ) - shrink);
-        if ((long) (x1 - x0 + 1) * (y1 - y0 + 1) * (z1 - z0 + 1) > 48 || x1 < x0 || y1 < y0 || z1 < z0) {
+        if (x1 < x0 || y1 < y0 || z1 < z0 || (long) x1 - x0 >= 48 || (long) y1 - y0 >= 48 || (long) z1 - z0 >= 48 || (x1 - x0 + 1) * (y1 - y0 + 1) * (z1 - z0 + 1) > 48
+                || x0 < -Level.MAX_LEVEL_SIZE || z0 < -Level.MAX_LEVEL_SIZE || x1 >= Level.MAX_LEVEL_SIZE || z1 >= Level.MAX_LEVEL_SIZE) {
             return false;
         }
         for (int chunkX = x0 >> 4; chunkX <= x1 >> 4; chunkX++) {
             for (int chunkZ = z0 >> 4; chunkZ <= z1 >> 4; chunkZ++) {
-                LevelChunk chunk = this.level.getChunk(chunkX, chunkZ);
-                if (chunk.getClass() != LevelChunk.class) {
+                LevelChunk chunk = this.level.getChunkSource().getChunkNow(chunkX, chunkZ);
+                if (chunk == null || chunk.getClass() != LevelChunk.class) {
                     return false;
                 }
                 LevelChunkSection[] sections = chunk.getSections();

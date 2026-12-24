@@ -112,6 +112,8 @@ public final class SelfTest {
         guarded("full blocks", () -> report("full blocks as shapes", MoveCheck.cubes(200_000)));
         guarded("wall check", () -> report("heads in blocks", MoveCheck.walls(level)));
         guarded("block effects", () -> report("ways through air", MoveCheck.air(level, level.getAllEntities().iterator().next(), 60_000)));
+        guarded("huge areas", () -> hugeAreas(level));
+        guarded("missing classes", SelfTest::missingClasses);
         guarded("compression", SelfTest::compression);
         guarded("poi saving", () -> poiSaving(level));
         System.out.println("SELFTEST DONE failures=" + failures);
@@ -197,6 +199,34 @@ public final class SelfTest {
             }
         }
         check("entity collisions (" + checked + " areas, " + found + " hits, " + wrong + " wrong)", found > 0 && wrong == 0);
+    }
+
+    /** A command can search the whole world; so many sections overflow a count. The game itself refuses areas far larger than its world. */
+    private static void hugeAreas(ServerLevel level) {
+        // Entities in chunks that are only partly loaded are left out, so a middling area, which the game's own code answers, is the measure.
+        int all = level.getEntities((Entity) null, new AABB(-1.0E4, -1.0E4, -1.0E4, 1.0E4, 1.0E4, 1.0E4), entity -> true).size();
+        boolean same = true;
+        for (double reach : new double[] {1.0E5, 1.0E6, 1.0E7, 3.0E7}) {
+            same &= level.getEntities((Entity) null, new AABB(-reach, -reach, -reach, reach, reach, reach), entity -> true).size() == all;
+        }
+        check("searches of the whole world (" + all + " entities)", all > 0 && same);
+    }
+
+    /** A mod's entity can have a method that names a class only the client has; asking such a class what it overrides must not load it. */
+    private static void missingClasses() throws Exception {
+        var writer = new org.objectweb.asm.ClassWriter(0);
+        String name = "com/itmecasey/anvil/forge/dev/ClientOnlyCow";
+        writer.visit(org.objectweb.asm.Opcodes.V21, org.objectweb.asm.Opcodes.ACC_PUBLIC | org.objectweb.asm.Opcodes.ACC_ABSTRACT, name, null, "net/minecraft/world/entity/animal/cow/Cow", null);
+        writer.visitMethod(org.objectweb.asm.Opcodes.ACC_PUBLIC | org.objectweb.asm.Opcodes.ACC_ABSTRACT, "screen", "()Lmissing/ClientScreen;", null, null).visitEnd();
+        writer.visitEnd();
+        Class<?> cow = java.lang.invoke.MethodHandles.lookup().defineClass(writer.toByteArray());
+        boolean trap = false;
+        try {
+            cow.getMethod("tick");
+        } catch (NoClassDefFoundError e) {
+            trap = true;
+        }
+        check("entity classes that name a missing class", trap && !com.itmecasey.anvil.logic.Solid.blocksOthers(cow) && com.itmecasey.anvil.logic.Solid.blocksOthers(net.minecraft.world.entity.monster.Shulker.class));
     }
 
     private static void blockCollisions(ServerLevel level) throws ReflectiveOperationException {
@@ -318,7 +348,7 @@ public final class SelfTest {
     }
 
     /** Each change below happens while the hopper sleeps; the hopper has to notice it. */
-    private static void hoppers(ServerLevel level) {
+    private static void hoppers(ServerLevel level) throws ReflectiveOperationException {
         BlockPos hopper = new BlockPos(47, 100, 47); // Its target is in the next chunk.
         BlockPos target = hopper.east();
         BlockPos source = hopper.above();
@@ -367,6 +397,24 @@ public final class SelfTest {
         Scene.run(server, "setblock " + t + " minecraft:barrel");
         tickHopper(level, hopper, 30);
         check("hopper wakes for a new container", count(level, target) == 2);
+        // A furnace does not report its fuel and result slots.
+        Scene.run(server, "setblock " + s + " minecraft:furnace", "setblock " + t + " minecraft:air", "setblock " + t + " minecraft:barrel");
+        tickHopper(level, hopper, 30);
+        Scene.run(server, "item replace block " + s + " container.2 with minecraft:stone 1");
+        tickHopper(level, hopper, 30);
+        check("hopper wakes for a furnace's result set by command", count(level, target) == 1);
+        // A reload can turn the item it holds into fuel.
+        Scene.run(server, "setblock " + s + " minecraft:air", "setblock " + t + " minecraft:furnace", "item replace block " + h + " container.0 with minecraft:stone 1");
+        tickHopper(level, hopper, 30);
+        boolean held = count(level, hopper) == 1;
+        var values = net.minecraft.server.MinecraftServer.class.getDeclaredField("fuelValues");
+        values.setAccessible(true);
+        Object old = values.get(server);
+        values.set(server, new net.minecraft.world.level.block.entity.FuelValues.Builder(level.registryAccess(), level.enabledFeatures()).add(net.minecraft.world.item.Items.STONE, 200).build());
+        tickHopper(level, hopper, 30);
+        check("hopper wakes for new fuels after a reload", held && count(level, hopper) == 0);
+        values.set(server, old);
+        Scene.run(server, "setblock " + t + " minecraft:air");
     }
 
     private static void compression() throws Exception {

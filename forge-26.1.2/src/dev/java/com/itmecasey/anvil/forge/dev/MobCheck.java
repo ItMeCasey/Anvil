@@ -236,6 +236,15 @@ final class MobCheck {
             asked += com.itmecasey.anvil.logic.PathEffects.of(level, free, PathType.OPEN) == com.itmecasey.anvil.logic.PathEffects.ASK ? 1 : 0;
         }
         level.getChunkAt(free).getSection(level.getSectionIndex(200)).setBlockState(free.getX() & 15, free.getY() & 15, free.getZ() & 15, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+        // Fire set without telling players: the game's own path type may be old, but it asks each neighbor for its danger every time.
+        BlockPos beside = new BlockPos(75, 150, -45);
+        PathfindingContext walk = new PathfindingContext(level, mob);
+        PathType before = WalkNodeEvaluator.checkNeighbourBlocks(walk, 74, 150, -45, PathType.OPEN);
+        level.setBlock(beside, net.minecraft.world.level.block.Blocks.SWEET_BERRY_BUSH.defaultBlockState(), 16);
+        PathType after = WalkNodeEvaluator.checkNeighbourBlocks(walk, 74, 150, -45, PathType.OPEN);
+        Object live = vanillaAround.invoke(null, walk, 74, 150, -45, PathType.OPEN);
+        level.setBlock(beside, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 18);
+        report.accept("danger set without telling players", before == PathType.OPEN && after == live && after != before);
         report.accept("path effects are remembered (" + asked + " of " + states + " blocks are asked every time)", asked == 0);
         Random random = new Random(17);
         int wrong = 0;

@@ -41,7 +41,7 @@ bench/                       scripts that run and compare
 | `logic.light_spread` | both | Light spreads in the game's own order, but stays in a chunk section or follows a link to the next one instead of finding it again for every block |
 | `logic.light_storage` | both | After a light update only the changed chunk columns are copied, not the table of all light data |
 | `logic.light_sources` | both | Finding where the sky ends in a new chunk skips the shape comparison for blocks without a light shape |
-| `culling.entities` | client | Entities covered by solid blocks are not drawn |
+| `culling.entities` | client | Entities are not drawn when a layer of solid blocks covers every part of them. A hole of any size shows what is behind it |
 | `culling.block_entities` | client | The same for chests, signs, heads and other block entities |
 | `culling.gui_batching` | client | GUI vertex buffers are mapped once per frame, bound textures are not bound again |
 | `culling.particle_batching` | client | A particle is rotated once instead of four times and written straight to a buffer that is kept |
@@ -67,7 +67,7 @@ bench/                       scripts that run and compare
 
 The one change with state of its own. A hopper that moved nothing twice in a row notes a counter for each block column it can reach
 (its own, its target, and the other half of a double chest). Chunks count up on every block change, block entity change, and container
-`setChanged`, and on load and unload. While the counters stand still and no item entity or container entity is in the chunk sections around
+`setChanged`, and on load and unload. A reload of data packs wakes it too. While the counters stand still and no item entity or container entity is in the chunk sections around
 it, the hopper skips the search. Cooldown and tick time are still updated every tick, so timing is as in vanilla.
 
 It never sleeps next to a container from another mod, a powered hopper is left alone, and a modded hopper class is not touched.
