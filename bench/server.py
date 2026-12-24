@@ -18,8 +18,6 @@ MODULE = ROOT / "forge-26.1.2"
 MODS = ROOT / "bench" / "mods"
 SWITCHES = ROOT / "common/src/main/java/com/itmecasey/anvil/config/Switches.java"
 MAVEN = "/var/www/maven/com/itmecasey"
-# These released builds crash a Forge 26.1.2 dedicated server at mod construction (seen 2026-12-23).
-BROKEN = ("torchesremastered-", "barelybuildingwand-", "controlf-", "thoroughenderstorage-")
 BASH = r"C:\Program Files\Git\usr\bin\bash.exe"
 
 
@@ -57,7 +55,7 @@ def run(profile, anvil="off", mode="1", folder="run", port=8771):
         shutil.rmtree(game / name, ignore_errors=True)
     (game / "mods").mkdir(parents=True, exist_ok=True)
     if profile == "allmods":
-        for jar in (j for j in MODS.glob("*.jar") if not j.name.startswith(BROKEN)):
+        for jar in MODS.glob("*.jar"):
             shutil.copy(jar, game / "mods")
     (game / "config").mkdir(exist_ok=True)
     (game / "config" / "anvil.properties").write_text(switches(anvil))

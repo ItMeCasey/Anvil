@@ -32,7 +32,10 @@ minecraft {
     runs {
         configureEach {
             workingDir = layout.projectDirectory.dir(System.getenv('ANVIL_RUN_DIR') ?: 'run')
-            systemProperty 'eventbus.api.strictRuntimeChecks', 'true'
+            // Players never run with this check, and it stops mods that work for them.
+            if (!System.getenv('ANVIL_BENCH')) {
+                systemProperty 'eventbus.api.strictRuntimeChecks', 'true'
+            }
             mixinConfigs.each { args "--mixin.config=${it}" }
             def benchOut = System.getenv('ANVIL_BENCH_OUT')
             if (benchOut && System.getenv('ANVIL_BENCH') == '1') {

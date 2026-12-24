@@ -1,7 +1,7 @@
 # Benchmarks
 
 Forge 26.1.2, measured 2026-12-23 on one PC (i7-8700K). Other programs were running, so whole-tick and whole-frame times move by a third
-between equal runs; the numbers per operation and the paired ones do not. "All mods" is 34 ItMeCasey mods on the server, 33 on the client.
+between equal runs; the numbers per operation and the paired ones do not. "All mods" is all 38 ItMeCasey mods, the newest releases on the evening of 2026-12-23, none left out.
 
 ## How to run
 
@@ -21,12 +21,19 @@ Self test: `MOD_SELFTEST=1 ./gradlew runServer -PdevTools`. Rules: one PC, one r
 | | Off | On |
 |---|---|---|
 | Server tick, vanilla, mean (two runs each) | 15.3 and 16.0 ms | 13.1 and 12.3 ms |
-| Server tick, all mods, mean (one run each) | 15.0 ms | 12.1 ms |
-| Server tick, all mods, slowest 1% | 27.6 ms | 29.2 ms |
+| Server tick, all mods, mean (two runs each) | 19.5 and 18.3 ms | 14.8 and 20.5 ms |
+| Server tick, all mods, slowest 1% | 38.3 and 45.4 ms | 37.7 and 48.6 ms |
 | Server heap, vanilla | 216 MB | 219 MB |
-| Server heap, all mods | 504 MB | 410 MB |
+| Server heap, all mods | 505 MB | 410 MB |
 | Client heap, vanilla | 271 to 275 MB | 271 to 275 MB |
-| Client heap, all mods | 663 MB | 548 MB |
+| Client heap, all mods | 664 and 665 MB | 551 and 549 MB |
+| Client frame, all mods, mobs behind a wall | 16.6 and 22.4 ms | 1.4 and 3.2 ms |
+| the same, wall with holes | 16.1 and 21.1 ms | 3.4 and 7.8 ms |
+| the same, from the side | 13.6 and 20.7 ms | 0.9 and 2.2 ms |
+| the same, no wall | 15.2 and 21.3 ms | 14.3 and 20.8 ms |
+| Client frame, all mods, 200 name tags and signs | 26.5 and 35.4 ms | 27.6 and 36.3 ms |
+
+**The tick time with all mods shows no proven gain**: the PC was at 76 to 100% load and the two runs with Anvil on disagree. It needs a quiet PC.
 
 The server scene is 400 crowded animals and villagers, 2048 hoppers and 1024 furnaces.
 Nearly all of the all-mods memory comes from one block with 479,232 states (`techlights:tech_bar`). A pack without such a block gains a few MB.
@@ -46,11 +53,11 @@ In vanilla the saving (3 to 5 MB) is about what loading the mixins costs.
 | `logic.hopper_sleep` | 223 ns | 34 ns | 6 times faster per idle hopper tick |
 | `logic.scheduled_ticks` | 14.9 us | 0.015 us | per tick, 2000 chunks with nothing due |
 | `logic.random_ticks` | 54 ns | 59 ns | **no gain** |
-| `logic.fluid_spread` | 33.3 us | 29.8 us | 11% less, one run |
+| `logic.fluid_spread` | 30.2 to 35.3 us | 30.5 to 44.5 us | **no gain**; an earlier single run that showed 11% less did not repeat |
 | `culling.entities`, `culling.block_entities` | 13.7 to 21.6 ms | 0.7 to 2.3 ms | frame with 384 mobs and 500 chests and heads behind a wall |
 | the same, wall with holes | 15.0 to 22.6 ms | 3.7 to 6.0 ms | |
 | the same, nothing covered | | 0.15 to 0.26 ms | cost of checking, per frame |
-| `culling.particle_batching` | 7.12 and 7.73 ms | 6.16 and 6.86 ms | 11 to 14% less with 16,384 particles, alternating frames |
+| `culling.particle_batching` | 7.12 and 7.73 ms | 6.16 and 6.86 ms | 11 to 14% less with 16,384 particles, alternating frames; 8 and 14% with all mods |
 | `culling.gui_batching` | 0.816 and 2.678 ms | 0.817 and 2.644 ms | **no gain**, creative inventory, alternating frames |
 | `network.compression` | 2472 and 60,472 bytes | 600 and 984 bytes | garbage per packet of 2 and 60 KB; **no faster** |
 | `network.poi_saving` | 41.9 to 72.8 us | 17.5 to 19.9 us | server thread time per saved chunk |
@@ -65,7 +72,7 @@ Not built, because the game already does it: the glyphs of 200 name tags use one
   5532 scheduled ticks in order, 400 packets byte for byte, seven ways to wake a hopper, points of interest read back from disk.
 - `bench/world.sh`: Anvil on equals off, and off equals off.
 - Pictures, vanilla: behind a wall, wall with holes, from the side, no wall, inventory: 0 of 921,600 pixels differ. Name tags and signs: 61 pixels, against 84 between two runs with Anvil off.
-- Pictures, all mods: the same five views differ by at most 1 pixel, which also differs between two runs with Anvil off. Name tags and signs vary at letter edges from run to run: 1803 to 2008 pixels off against on, 1660 on against on, 410 off against off.
+- Pictures, all mods: the same five views: 0 of 921,600 pixels differ. Name tags and signs vary at letter edges from run to run: 1595 and 418 pixels off against on, 1434 off against off.
 - Particle corners: at most 0.000004 blocks from where JOML puts them.
 
 ## Not measured
@@ -73,3 +80,9 @@ Not built, because the game already does it: the glyphs of 200 name tags use one
 - A moving camera. A hidden mob is checked again after 50 to 81 ms, so one that comes around a corner can appear a few frames late.
 - Large worlds, many players, and long play.
 - Mods of other authors.
+
+## Seen while measuring, not caused by Anvil
+
+One all-mods client run with Anvil off was disconnected while joining: a null pointer in Forge's `ChannelListManager.updateFrom`. The mods' channel names
+take 1086 bytes, over Forge's `general.channelListLimit` of 1024. Forge normally raises the limit to what is registered; its counter is not safe when mods
+register in parallel, which is the likely reason that it happens only now and then. A higher `channelListLimit` in Forge's common config avoids it.

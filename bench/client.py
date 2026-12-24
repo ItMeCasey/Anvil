@@ -13,11 +13,9 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from server import BASH, BROKEN, MODS, MODULE, ROOT, switches  # noqa: E402
+from server import BASH, MODS, MODULE, ROOT, switches  # noqa: E402
 
 DESKTOP = "AnvilBench"
-# Reads its config before Forge has loaded it, which Forge allows in play but not in a development run (seen 2026-12-23).
-CLIENT_BROKEN = ("arc_energy-",)
 FOLDER = "runs/client"
 OPTIONS = ("onboardAccessibility:false", "tutorialStep:none", "skipMultiplayerWarning:true", "joinedFirstServer:true", "pauseOnLostFocus:false", "enableVsync:false",
            "maxFps:260", "renderDistance:8", "simulationDistance:5", "renderClouds:\"false\"", "guiScale:2", "inactivityFpsLimit:\"minimized\"", "bobView:false", "fov:0.0")
@@ -29,11 +27,15 @@ def run(profile, anvil):
     out.mkdir(parents=True)
     game = MODULE / FOLDER
     for name in ("mods", "saves"):
-        shutil.rmtree(game / name, ignore_errors=True)
+        for _ in range(60):  # a game that is still closing holds its files
+            shutil.rmtree(game / name, ignore_errors=True)
+            if not (game / name).exists():
+                break
+            time.sleep(1)
     (game / "mods").mkdir(parents=True)
     shutil.copytree(MODULE / "runs/world1/world", game / "saves" / "anvil", ignore=shutil.ignore_patterns("session.lock"))
     if profile == "allmods":
-        for jar in (j for j in MODS.glob("*.jar") if not j.name.startswith(BROKEN + CLIENT_BROKEN)):
+        for jar in MODS.glob("*.jar"):
             shutil.copy(jar, game / "mods")
     (game / "config").mkdir(exist_ok=True)
     (game / "config" / "anvil.properties").write_text(switches(anvil))

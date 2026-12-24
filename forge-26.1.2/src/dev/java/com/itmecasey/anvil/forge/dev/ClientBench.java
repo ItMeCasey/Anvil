@@ -99,7 +99,9 @@ public final class ClientBench {
             }
         }
         if (frame < 0 && --wait == 0) {
-            if (view >= 0) {
+            if (view == 0 && game.level.getEntityCount() < 384) {
+                wait = SETTLE_TICKS; // The mobs are not here yet on a busy PC.
+            } else if (view >= 0) {
                 frame = 0;
             } else {
                 next(game);

@@ -5,7 +5,8 @@ r=bench/results
 for round in $(seq "${2:-2}"); do
     for anvil in off on; do
         echo "== $1 $anvil round $round"
-        python -I bench/client.py run "$1" $anvil 2>&1 | grep "BENCH\|SELFTEST\|did not\|build PC\|error"
+        python -I bench/client.py run "$1" $anvil 2>&1 | grep "BENCH\|SELFTEST\|did not\|build PC\|[Ee]rror"
+        [ -f "$r/client-$1-$anvil/inventory.png" ] || exit 1 # no launch loops
         rm -rf "$r/client-$1-$anvil-$round" && cp -r "$r/client-$1-$anvil" "$r/client-$1-$anvil-$round"
     done
 done
