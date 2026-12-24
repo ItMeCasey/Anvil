@@ -13,12 +13,15 @@ Risk: **low** = adds a field or a check. **Medium** = replaces the result of a m
 | `memory.unbaked_models` | `ModelManager.apply`, `ModelBakery` (three fields, `bakeModels`) | fields cleared after the last model event | Medium | A mod that bakes again with the same bakery later. It stops with an error that names this switch |
 | `logic.entity_lookup` | `Level.getEntityCollisions` (added over the interface default), `EntitySectionStorage.forEachAccessibleNonEmptySection`, `EntitySection.add/remove`, `LevelEntityGetterAdapter` | result replaced | Medium | A mod that uses a mixin to make `Entity.canBeCollidedWith` itself return true. Overriding it in a mod's own entity class is fine and is detected |
 | `logic.block_collision` | `BlockCollisions.computeNext` | body replaced | High | Another collision mod (Lithium-like). Plain chunks are read by section, so a mixin into `LevelChunk.getBlockState` is not seen here |
+| `logic.cube_shapes` | `VoxelShape.move` for `Shapes.block()` | result replaced | Medium | A mod that expects a moved full block to be an `ArrayVoxelShape`, or a mixin on `VoxelShape.collide` that should see full blocks |
+| `logic.block_effects` | `Entity.checkInsideBlocks` (the inner one), `Entity$Movement`, `InsideBlockEffectApplier$StepBasedCollector.flushStep` | body skipped in air | Medium | A mod that uses a mixin to give air an effect in `entityInside`, or that counts visited blocks |
+| `logic.wall_check` | `Entity.isInWall` | body skipped | Medium | A mixin on the lambda inside `isInWall`. One on the end of the method can be skipped too. An override still works |
 | `logic.poi_search` | `PoiManager.getInChunk/getInSquare`, `SectionStorage.getOrCreate/unpackChunk` | result replaced | Medium | A mod that puts sections into the storage map directly |
 | `logic.hopper_sleep` | `HopperBlockEntity.pushItemsTick/setItem/removeItem`, `LevelChunk.setBlockState/setBlockEntity/removeBlockEntity/setLoaded`, `Level.blockEntityChanged`, `EntitySection.add/remove`, `EntitySectionStorage`, `LevelEntityGetterAdapter` | call wrapped | Medium | A mod that changes a vanilla container's items without calling `setChanged`. Such a change is not saved with the chunk either |
 | `logic.scheduled_ticks` | `LevelTicks.sortContainersToTick/addContainer/updateContainerScheduling` | body replaced | High | Another tick scheduler mod |
 | `logic.random_ticks` | `ServerLevel.tickChunk` (one call in it), `Level.randValue` | call wrapped | Medium | A mod that injects into the random tick loop inside `tickChunk` |
 | `logic.fluid_spread` | `FlowingFluid.getSlopeDistance` (its own recursive call), `FlowingFluid$SpreadContext.getBlockState` | call wrapped | Low | None known; a fluid that overrides the method is not touched |
-| `logic.path_types` | `WalkNodeEvaluator.checkNeighbourBlocks`, `PathTypeCache.compute`, `PathNavigationRegion`, `PathfindingContext` accessor; `getAdjacentBlockPathType` added to `Block` and `Fluid` with Forge's default | body skipped | Medium | A mod that uses a mixin on `checkNeighbourBlocks`. Blocks and fluids with their own `getAdjacentBlockPathType` are detected and asked every time |
+| `logic.path_types` | `WalkNodeEvaluator.checkNeighbourBlocks`, `PathTypeCache.compute`, `PathNavigationRegion`, `PathfindingContext` accessor; `getAdjacentBlockPathType` added to `Block` and `Fluid` with Forge's default | body skipped | Medium | A mod that uses a mixin on `checkNeighbourBlocks`. Blocks and fluids with their own `getAdjacentBlockPathType` are detected and asked every time, except one that gets it only as a default method of an interface of its mod: the method added to `Block` wins over that |
 | `logic.brain` | `Brain.startEachNonRunningBehavior/getRunningBehaviors/forgetOutdatedMemories` | body skipped | Medium | A mod that edits a brain's behavior map directly instead of through `addActivity` or Forge's `BrainBuilder` |
 | `logic.line_of_sight` | `LivingEntity.hasLineOfSight` | body skipped for the normal kind of look | Medium | A mod that uses a mixin on `Level.clip` or on the call to it to change what mobs see |
 | `logic.nearest_target` | `ServerLevel.getNearestEntity` (added over the interface default), `NearestLivingEntitySensor.doTick` | result replaced | Low | A target filter with side effects: it is asked about fewer candidates |
@@ -30,6 +33,11 @@ Risk: **low** = adds a field or a check. **Medium** = replaces the result of a m
 | `culling.block_entities` | `LevelRenderer.extractVisibleBlockEntities` (first loop), a field on `BlockEntity` | result changed | Medium | A block entity that draws outside its render box |
 | `culling.gui_batching` | `GuiRenderer.recordDraws/executeDraw/executeDrawRange` | calls wrapped | Low | A mod that binds GUI textures inside `executeDraw` |
 | `culling.particle_batching` | `QuadParticleRenderState.prepare/renderRotatedQuad`, `BufferBuilder` accessors | body skipped for the vanilla format | Medium | Steps aside while a shader pack is on, and for any vertex format but the game's own |
+| `culling.vertex_writing` | `BufferBuilder` (its memory writes and `beginVertex`), `ByteBufferBuilder` constructor, `resize`, `close`, `ModelPart.compile`, `ModelPart$Cube`, `SpriteCoordinateExpander` accessors | calls redirected | High | Another mod that redirects the same writes (Sodium-like): the start stops with an error. Whole boxes are written only for the game's own cubes, buffers and format and while no shader pack is on |
+| `culling.terrain_blocks` | `RenderSectionRegion.getBlockState` | call wrapped | Low | A mod that changes blocks in the region while it is being built |
+| `culling.terrain_light` | `BlockModelLighter$Cache` | body skipped | Medium | A mod that replaces the cache, or light that changes while one section is being built |
+| `culling.visibility_graph` | `VisGraph.resolve` | body skipped | Low | A mod with its own cave culling |
+| `culling.quad_sorting` | `VertexSorting.byDistance`, `MeshData$SortState.buildSortedIndexBuffer` | body replaced | Medium | A mod that writes its own index layout there |
 | `network.compression` | `CompressionEncoder.encode/allocateBuffer`, `CompressionDecoder.decode` | body skipped for normal packets | Medium | A mod that replaces the encoder; both cannot apply |
 | `network.poi_saving` | `SectionStorage.writeChunk` | body skipped for `PoiManager` | Medium | A mod that stores extra data in the point of interest file from that method |
 | `startup.model_dependencies` | `ModelManager.discoverModelDependencies` | repeated calls skipped | Low | A model that names other models each time it is asked |
@@ -41,7 +49,7 @@ Risk: **low** = adds a field or a check. **Medium** = replaces the result of a m
 | `worldgen.function_hashes` | the records in `DensityFunctions` | result kept | Low | A density function record that changes after it was made |
 | `worldgen.surface_rules` | `SurfaceSystem.buildSurface`, `SurfaceRules$Context`, the vanilla rules and conditions, `BiomeManager` | body skipped | High | A mixin on one vanilla surface rule or condition. Rules and conditions of other mods are kept in the tree and asked as before |
 | `worldgen.biome_search` | `Climate$RTree` nodes | body replaced | Medium | A mod that replaces the biome search (TerraBlender-like) |
-| `worldgen.block_writes` | `ProtoChunk.setBlockState`, `FluidState.isEmpty` | height map part skipped, answer kept | Medium | A mixin on the end of `ProtoChunk.setBlockState`; a fluid whose emptiness changes |
+| `worldgen.block_writes` | `ProtoChunk.setBlockState`, `FluidState.isEmpty` | height map part skipped, body replaced | Medium | A mixin on the end of `ProtoChunk.setBlockState`; a fluid whose emptiness changes |
 
 ## By kind of mod
 
@@ -52,5 +60,5 @@ Risk: **low** = adds a field or a check. **Medium** = replaces the result of a m
   Opal Shaders 1.1.0 is tested with a small pack of our own (`bench/shaderpack`), not with the well-known packs. Iris and its ports are asked through Iris's public API and OptiFine through `net.optifine.Config.isShaders`; neither has been run, and the OptiFine name is not confirmed.
   If a class is there but does not answer, a pack counts as on. A shader mod that is none of these is not noticed: turn off `culling.entities` and `culling.block_entities` for it.
 - **World generation mods:** data packs and new biomes, surface rules and density functions work; what Anvil does not know is asked the game's way. The terrain of all 38 ItMeCasey mods together is the same with Anvil off and on.
-- **Renderer mods that replace terrain drawing:** not tested.
+- **Renderer mods that replace terrain drawing:** not tested. They do the work of the `culling.vertex_writing`, `terrain_*`, `visibility_graph` and `quad_sorting` switches themselves; turn those off.
 - **FerriteCore, ModernFix, Lithium ports:** overlap with `memory.*` and `logic.*`. Run one, or turn off the overlapping switches.

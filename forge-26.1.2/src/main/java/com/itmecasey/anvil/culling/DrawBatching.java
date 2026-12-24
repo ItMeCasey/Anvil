@@ -4,6 +4,9 @@ package com.itmecasey.anvil.culling;
 public final class DrawBatching {
     public static boolean gui = true;
     public static boolean particles = true;
+    public static boolean vertices = true;
+    public static boolean terrain = true;
+    public static boolean sorting = true;
 
     private DrawBatching() {
     }

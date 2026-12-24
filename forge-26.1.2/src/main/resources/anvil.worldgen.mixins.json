@@ -30,6 +30,7 @@
     "surface_rules.YConditionSourceMixin",
     "biome_search.RTreeNodeMixin",
     "biome_search.RTreeSubTreeMixin",
+    "block_writes.FluidInvoker",
     "block_writes.FluidStateMixin",
     "block_writes.ProtoChunkMixin"
   ],

@@ -18,5 +18,5 @@ Rules for a change here:
 Commands, from `forge-26.1.2/`, through the Gradle slot wrapper:
 
 - Build and unit tests: `./gradlew build`
-- Self test: `MOD_SELFTEST=1 ./gradlew runServer -PdevTools`
+- Self test: `MOD_SELFTEST=1 ./gradlew runServer -PdevTools`; with other mods in `run/mods` use `ANVIL_SELFTEST=1`
 - World comparison: `bash bench/world.sh`; speed: `python bench/server.py`, `python bench/client.py`; world generation: `bash bench/gen.sh`

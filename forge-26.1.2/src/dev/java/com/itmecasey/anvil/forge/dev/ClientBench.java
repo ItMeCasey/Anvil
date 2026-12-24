@@ -95,6 +95,10 @@ public final class ClientBench {
             System.out.println("BENCH client_heap_mb=" + ManagementFactory.getMemoryMXBean().getHeapMemoryUsage().getUsed() / 1048576);
             quads();
             particleCorners();
+            DrawBench.models();
+            DrawBench.formats();
+            DrawBench.graphs();
+            DrawBench.sorting();
             if (System.getenv("ANVIL_CHECK") != null) { // Repeats the slow way, so never in a timed run.
                 StartupCheck.client();
             }
@@ -147,6 +151,9 @@ public final class ClientBench {
 
     private static void next(Minecraft game) {
         if (++view == VIEWS.size()) {
+            if (VIEWS.size() > 1) {
+                DrawBench.terrain(game);
+            }
             System.out.println("BENCH DONE");
             game.stop();
             return;
@@ -157,9 +164,12 @@ public final class ClientBench {
 
     /** Batching off and on in turn, frame by frame, so noise hits both the same. */
     private static boolean compare(Minecraft game, String name) {
-        if (!name.equals("particles") && !name.equals("inventory") || pair == PAIRS * 2 + 2) {
+        boolean vertices = name.equals("no_wall") || name.equals("text");
+        if (!vertices && !name.equals("particles") && !name.equals("inventory") || pair == PAIRS * 2 + 2) {
             com.itmecasey.anvil.culling.DrawBatching.gui = true;
             com.itmecasey.anvil.culling.DrawBatching.particles = true;
+            com.itmecasey.anvil.culling.DrawBatching.vertices = true;
+            com.itmecasey.anvil.culling.DrawBatching.sorting = true;
             return false;
         }
         // The game stores a frame's time after this event, so this is the frame before the one now ending: it used the setting made two calls ago.
@@ -168,6 +178,8 @@ public final class ClientBench {
         }
         com.itmecasey.anvil.culling.DrawBatching.gui = (pair & 1) == 1;
         com.itmecasey.anvil.culling.DrawBatching.particles = (pair & 1) == 1;
+        com.itmecasey.anvil.culling.DrawBatching.vertices = !vertices || (pair & 1) == 1;
+        com.itmecasey.anvil.culling.DrawBatching.sorting = !vertices || (pair & 1) == 1;
         if (++pair == PAIRS * 2 + 2) {
             Arrays.sort(PAIR_TIMES[0]);
             Arrays.sort(PAIR_TIMES[1]);

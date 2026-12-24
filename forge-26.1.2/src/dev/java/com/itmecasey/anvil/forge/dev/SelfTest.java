@@ -72,6 +72,10 @@ public final class SelfTest {
         System.out.println("SELFTEST " + (ok ? "PASS " : "FAIL ") + name);
     }
 
+    private static void report(String name, String result) {
+        check(name + " (" + result + ")", !result.startsWith("WRONG"));
+    }
+
     private interface Check {
         void run() throws Exception;
     }
@@ -89,6 +93,8 @@ public final class SelfTest {
         failures = 0;
         ServerLevel level = server.overworld();
         check("server started with " + ModInfo.ID + " loaded", level != null);
+        // With switches off most checks compare the game with itself and pass.
+        guarded("switches", () -> check("every switch is on", !java.nio.file.Files.readString(java.nio.file.Path.of("config", "anvil.properties")).contains("=false")));
         guarded("states", SelfTest::checkStates);
         guarded("shape caches", () -> check("shape caches equal the game's own", ShapeCheck.shapes()));
         guarded("entity collisions", () -> entityCollisions(level));
@@ -103,6 +109,9 @@ public final class SelfTest {
         guarded("light", () -> LightCheck.run(level, SelfTest::check));
         guarded("world generation", () -> GenCheck.run(level, SelfTest::check));
         guarded("path types", () -> MobCheck.paths(server, level, SelfTest::check));
+        guarded("full blocks", () -> report("full blocks as shapes", MoveCheck.cubes(200_000)));
+        guarded("wall check", () -> report("heads in blocks", MoveCheck.walls(level)));
+        guarded("block effects", () -> report("ways through air", MoveCheck.air(level, level.getAllEntities().iterator().next(), 60_000)));
         guarded("compression", SelfTest::compression);
         guarded("poi saving", () -> poiSaving(level));
         System.out.println("SELFTEST DONE failures=" + failures);

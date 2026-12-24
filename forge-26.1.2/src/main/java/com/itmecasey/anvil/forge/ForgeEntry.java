@@ -14,7 +14,7 @@ public final class ForgeEntry {
                 throw new IllegalStateException("ANVIL_BENCH needs a -PdevTools build", e);
             }
         }
-        if (System.getenv("MOD_SELFTEST") != null) {
+        if (System.getenv("MOD_SELFTEST") != null || System.getenv("ANVIL_SELFTEST") != null) {
             try {
                 Class.forName("com.itmecasey.anvil.forge.dev.SelfTest").getMethod("install").invoke(null);
             } catch (ReflectiveOperationException e) {

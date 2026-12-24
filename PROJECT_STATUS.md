@@ -16,6 +16,8 @@ Spend: none
 - [x] Lighting: spreading, storage, sky sources (w:4)
 - [x] World generation: noise, terrain filling, surface rules, biome search (w:4)
 - [x] Culling and drawing: entities, block entities, GUI, particles (w:4)
+- [x] Movement: full block shapes, block effects, heads in blocks (w:3)
+- [x] Drawing: vertex writing, terrain meshes, sorting (w:4)
 - [x] Shader mods: culling and batching step aside while a pack is on, tested with Opal (w:2)
 - [ ] Tested with OptiFine, and Opal with a well-known pack (w:2)
 - [x] Network: packet compression, saving points of interest (w:2)

@@ -91,6 +91,6 @@ if __name__ == "__main__":
         run("world2" if second else "world", sys.argv[2], "world", "runs/world2" if second else "runs/world1", 8772 if second else 8770)
     elif sys.argv[1] in ("gen", "gensteps", "gencheck"):
         second = "second" in sys.argv[3:]
-        run(sys.argv[1] + ("2" if second else "") + ("-allmods" if "allmods" in sys.argv[3:] else ""), sys.argv[2], sys.argv[1], "runs/world2" if second else "runs/world1", 8772 if second else 8770)
+        run(sys.argv[1] + ("2" if second else "") + ("-allmods" if "allmods" in sys.argv[3:] else ""), sys.argv[2], sys.argv[1], "runs/gen2" if second else "runs/gen1", 8772 if second else 8770)  # The client starts in the world of runs/world1.
     else:
         run(*sys.argv[2:4])

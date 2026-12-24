@@ -63,6 +63,8 @@ public final class Bench {
         if (QUICK) {
             if (System.getenv("ANVIL_QUICK").startsWith("light")) {
                 LightCheck.bench(server.overworld());
+            } else if (System.getenv("ANVIL_QUICK").equals("move")) {
+                MoveCheck.bench(server.overworld());
             } else {
                 MobCheck.bench(server, server.overworld());
             }

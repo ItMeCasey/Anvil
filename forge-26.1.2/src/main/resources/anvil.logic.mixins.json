@@ -43,7 +43,12 @@
     "light_storage.LayerLightSectionStorageAccessor",
     "light_storage.SkyDataMixin",
     "light_storage.SkyLightSectionStorageMixin",
-    "light_sources.ChunkSkyLightSourcesMixin"
+    "light_sources.ChunkSkyLightSourcesMixin",
+    "cube_shapes.VoxelShapeMixin",
+    "block_effects.EntityMixin",
+    "block_effects.MovementMixin",
+    "block_effects.StepBasedCollectorMixin",
+    "wall_check.EntityMixin"
   ],
   "client": [],
   "injectors": {

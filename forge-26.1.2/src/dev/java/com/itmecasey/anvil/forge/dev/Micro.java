@@ -123,6 +123,7 @@ final class Micro {
             poi.add(barrel, net.minecraft.world.entity.ai.village.poi.PoiTypes.forState(Blocks.BARREL.defaultBlockState()).orElseThrow());
             poi.flush(village);
         });
+        MoveCheck.bench(level);
         MobCheck.bench(server, level);
         for (int size : new int[] {200, 2000, 60000}) {
             packets(size);

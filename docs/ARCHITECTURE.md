@@ -24,7 +24,10 @@ bench/                       scripts that run and compare
 | `memory.identifiers` | both | Namespaces are shared always, paths while resources load |
 | `memory.unbaked_models` | client | The models as read from the files are dropped once they are baked; Forge keeps them until the next resource load |
 | `logic.entity_lookup` | both | Movement tests only the entities that can block it; small areas look up their sections directly |
-| `logic.block_collision` | both | Each chunk section is read once per search and air is skipped before its shape is looked up |
+| `logic.block_collision` | both | Each chunk section is read once per search and air is skipped before its shape is looked up; the mover's own shape is made only when a block that is not a full cube is met |
+| `logic.cube_shapes` | both | A full block's collision shape is three numbers with its own arithmetic, not a general shape with lists of edges |
+| `logic.block_effects` | both | When a move passes through nothing but air, the walk from block to block for fire, cobwebs, portals and the like is skipped |
+| `logic.wall_check` | both | "Is the head inside a block" is a plain loop instead of a stream, for every mob every tick |
 | `logic.poi_search` | server | The sections of a chunk that hold points of interest are remembered |
 | `logic.hopper_sleep` | server | An idle hopper repeats its search only after something it can reach has changed |
 | `logic.scheduled_ticks` | server | Block and fluid ticks: chunks are not scanned until the earliest tick is due |
@@ -42,6 +45,11 @@ bench/                       scripts that run and compare
 | `culling.block_entities` | client | The same for chests, signs, heads and other block entities |
 | `culling.gui_batching` | client | GUI vertex buffers are mapped once per frame, bound textures are not bound again |
 | `culling.particle_batching` | client | A particle is rotated once instead of four times and written straight to a buffer that is kept |
+| `culling.vertex_writing` | client | Vertices are written through one view of the buffer; the game asks for permission again for every number. The corners of a mob's box are moved once each, and its 24 vertices are written together |
+| `culling.terrain_blocks` | client | Building a chunk section's mesh reads each block once and remembers it |
+| `culling.terrain_light` | client | The light and shade of blocks around a section are remembered in a flat table instead of a list of the last 100 |
+| `culling.visibility_graph` | client | What can be seen through a section is filled a row of 16 blocks at a time |
+| `culling.quad_sorting` | client | Translucent surfaces are sorted as plain numbers and their order is written surface by surface |
 | `network.compression` | both | Packets are compressed from one pooled buffer into another without a copy |
 | `network.poi_saving` | server | Points of interest are encoded for saving on a worker thread |
 | `startup.model_dependencies` | client | Each model is asked once which models it needs, not once per block state |

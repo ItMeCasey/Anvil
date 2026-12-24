@@ -1,6 +1,6 @@
 # Benchmarks
 
-Forge 26.1.2, measured 2026-12-23 on one PC (i7-8700K). Other programs were running, so whole-tick and whole-frame times move by a third
+Forge 26.1.2, measured 2026-12-23 and 2026-12-24 on one PC (i7-8700K). Other programs were running, so whole-tick and whole-frame times move by a third
 between equal runs; the numbers per operation and the paired ones do not. "All mods" is all 38 ItMeCasey mods, the newest releases on the evening of 2026-12-23, none left out.
 
 ## How to run
@@ -14,13 +14,14 @@ between equal runs; the numbers per operation and the paired ones do not. "All m
 | `python bench/server.py run vanilla logic.hopper_sleep` | Only the named switches on |
 | `bash bench/gen.sh` | World generation: every block, biome and height of fixed places in all three dimensions, off, off and on |
 | `python bench/server.py gen off` | Time per new chunk; `gensteps` times setting up, filling and surface alone on one thread |
+| `ANVIL_QUICK=move python bench/server.py run vanilla on` | Moving against blocks and through air, and the tick, in a short run |
 | `python bench/hot.py RUN.jfr THREAD [METHOD]` | Hot methods of one thread, and what makes its garbage |
 | `python bench/histogram.py A B` | Which classes take more or less heap |
 | `python bench/profile.py results/<run>/run.jfr` | Share of the server tick per system |
 | `python bench/startup.py results/<run>/run.jfr` | Where the startup time goes |
 | `ANVIL_CHECK=1 python bench/client.py run allmods on` | Startup work against the game's own, each step timed both ways, and a resource reload |
 
-Self test: `MOD_SELFTEST=1 ./gradlew runServer -PdevTools`. Rules: one PC, one run at a time, off and on in turn.
+Self test: `MOD_SELFTEST=1 ./gradlew runServer -PdevTools`, or `ANVIL_SELFTEST=1` with other mods in `run/mods` (their release jars stop on the first name). Rules: one PC, one run at a time, off and on in turn.
 
 ## Whole game
 
@@ -33,6 +34,7 @@ Self test: `MOD_SELFTEST=1 ./gradlew runServer -PdevTools`. Rules: one PC, one r
 | Server tick, all mods, all switches with lighting, mean (two runs each) | 25.9 and 26.1 ms | 19.6 and 20.9 ms |
 | the same, slowest 1% | 65.4 and 63.6 ms | 46.5 and 44.0 ms |
 | Server tick, all mods, slowest 1% | 38.3 and 45.4 ms | 37.7 and 48.6 ms |
+| Server tick, vanilla, all switches with movement, short runs (two each) | 18.8 and 26.6 ms | 11.2 and 13.8 ms |
 | New chunk, Overworld, processor time (all runs) | 124 to 139 ms | 88 to 119 ms |
 | New chunk, Nether, processor time | 62 to 77 ms | 41 to 47 ms |
 | New chunk, End, processor time | 18 to 26 ms | 13 to 15 ms |
@@ -45,8 +47,16 @@ Self test: `MOD_SELFTEST=1 ./gradlew runServer -PdevTools`. Rules: one PC, one r
 | Client frame, all mods, mobs behind a wall | 16.6 and 22.4 ms | 1.4 and 3.2 ms |
 | the same, wall with holes | 16.1 and 21.1 ms | 3.4 and 7.8 ms |
 | the same, from the side | 13.6 and 20.7 ms | 0.9 and 2.2 ms |
-| the same, no wall | 15.2 and 21.3 ms | 14.3 and 20.8 ms |
-| Client frame, all mods, 200 name tags and signs | 26.5 and 35.4 ms | 27.6 and 36.3 ms |
+| the same, no wall, before the vertex switches | 15.2 and 21.3 ms | 14.3 and 20.8 ms |
+| Client frame, 867 mobs in view, vanilla (paired) | 12.2 and 17.1 ms | 5.0 and 7.2 ms |
+| the same, all mods | 12.4 ms | 5.1 ms |
+| Client frame, 200 name tags and signs, vanilla (paired) | 30.9 and 34.0 ms | 17.7 and 19.4 ms |
+| the same, all mods | 22.3 ms | 12.4 ms |
+| Client frame, 16,384 particles, vanilla (paired) | 10.8 and 11.9 ms | 7.3 and 7.9 ms |
+| the same, all mods | 7.7 ms | 5.0 ms |
+| Client frame, creative inventory (paired) | 1.70 and 2.36 ms | 1.69 and 2.35 ms |
+| Mesh of one chunk section, vanilla | 5.6 and 6.9 ms | 4.3 and 4.5 ms |
+| the same, all mods | 4.7 ms | 3.3 ms |
 
 The first all-mods tick measurement (18.3 to 19.5 ms off, 14.8 and 20.5 ms on) showed no proven gain. The latest one, with all switches, does: both runs with Anvil on are 5 to 6 ms faster than both without.
 The PC was busy in all of them, so it still has to be measured on a quiet one.
@@ -69,6 +79,10 @@ In vanilla the saving (3 to 5 MB) is about what loading the mixins costs.
 | `memory.unbaked_models` | 530 MB | 489 MB | client heap, all mods, the other switches on in both |
 | `logic.entity_lookup` | 1853 ns | 68 ns | 27 times faster per entity move |
 | `logic.block_collision` | 2186 ns | 1362 ns | 38% less |
+| the same, with the mover's shape made only when needed | 2504 ns | 1592 ns | per walking step, together with `logic.cube_shapes` |
+| `logic.cube_shapes` | 3771 to 3981 ns | 2362 ns | per walking step against blocks with only this switch on; with all of them 1327 to 1459 ns |
+| `logic.block_effects` | 842 to 875 ns | 401 ns | per walking step; standing: 536 to 572 ns, 281 ns |
+| `logic.wall_check` | 169 to 173 ns | 111 to 120 ns | per mob per tick. **Small** |
 | `logic.poi_search` | 71 us | 1.4 us | 50 times faster per villager search |
 | `logic.hopper_sleep` | 223 ns | 34 ns | 6 times faster per idle hopper tick |
 | `logic.scheduled_ticks` | 14.9 us | 0.015 us | per tick, 2000 chunks with nothing due |
@@ -88,6 +102,12 @@ In vanilla the saving (3 to 5 MB) is about what loading the mixins costs.
 | the same, nothing covered | | 0.15 to 0.26 ms | cost of checking, per frame |
 | `culling.particle_batching` | 7.12 and 7.73 ms | 6.16 and 6.86 ms | 11 to 14% less with 16,384 particles, alternating frames; 8 and 14% with all mods |
 | `culling.gui_batching` | 0.816 and 2.678 ms | 0.817 and 2.644 ms | **no gain**, creative inventory, alternating frames |
+| `culling.vertex_writing` | 87 us | 28 us | mob models, per 1000 vertices, only this switch on |
+| the same, frames | 11.9 ms | 4.8 ms | mobs in view; name tags and signs: 23.1 ms, 12.8 ms; particles: 6.7 ms, 6.8 ms, **no gain** beyond `culling.particle_batching` |
+| `culling.terrain_blocks` | 6.34 ms | 5.28 ms | mesh of one section, only this switch on |
+| `culling.terrain_light` | 7.62 ms | 6.46 ms | the same |
+| `culling.visibility_graph` | 3.97 ms | 3.92 ms | the same: **1%** |
+| `culling.quad_sorting` | 118 to 201 us | 41 to 56 us | sorting 1000 surfaces. **Lost in noise** for a whole frame |
 | `network.compression` | 2472 and 60,472 bytes | 600 and 984 bytes | garbage per packet of 2 and 60 KB; **no faster** |
 | `network.poi_saving` | 41.9 to 72.8 us | 17.5 to 19.9 us | server thread time per saved chunk |
 | `startup.model_dependencies` | 49.9 to 64.6 s | 0.09 s | all mods, busy PC; runs beside the next row, so do not add them |
@@ -108,6 +128,11 @@ The rows from `logic.path_types` to `logic.explosions` are the range of four sho
 The `light` rows are times on the light thread (server) or the render thread (client), the game's own classes and the live ones in the same launch, with only that switch on
 (`ANVIL_QUICK=light python bench/server.py run vanilla logic.light_spread`; `ANVIL_QUICK=light_pairs` for the small ones). The test world is made up: hills, caves, water, trees, lava and lamps.
 
+"Paired" frames switch the optimization on and off every other frame of one launch, so they compare well on a busy PC; the milliseconds of two launches do not.
+Most of the gain in frames has one cause: with Java 25 the library that writes to graphics memory asks for permission again for every number written.
+
+Tried and taken out: remembering 256 loaded chunks behind the game's last 4 (66 ns off, 48 ns on, no difference in the tick). Copying and writing chunks for saving and sending was measured (0.47 to 0.92 ms, 0.21 to 0.54 ms, 0.02 to 0.04 ms) and left alone.
+
 Tried and taken out: a search for a new chunk's light blocks without creating a position per block (118 to 129 us off, 125 to 147 us on). Also a shortcut for the flag checks of `GoalSelector`. It was slower (316 to 569 ns off, 335 to 615 ns on).
 
 World generation was measured on a busy PC. A new chunk also needs caves, features, structures and light, which Anvil leaves alone, so a whole chunk gains less than its three heavy steps.
@@ -122,16 +147,19 @@ Not built, because the game already does it: the glyphs of 200 name tags use one
 
 ## Same behavior
 
-- Self test, 34 checks, no failures: 475,586 state changes, 1224 entity and 13,648 block collision searches, 300 point of interest searches,
+- Self test, 38 checks, no failures, alone and with all 38 mods: 475,586 state changes, 1224 entity and 13,648 block collision searches, 300 point of interest searches,
   5532 scheduled ticks in order, 400 packets byte for byte, seven ways to wake a hopper, points of interest read back from disk.
 - Mobs and explosions: 38,736 path types, 20,000 looks, 400 target searches, 64,459 behavior steps in order, 277,716 exploded blocks in order, 4000 exposures, 2287 pushes: 0 wrong.
+- Movement: 200,000 full blocks asked every question a collision, a look or a join can ask; 60,000 ways through air; 140,000 heads in and around eleven kinds of blocks: 0 wrong.
+- Drawing, in the game: 64,384 vertices of 416 mob models byte for byte, 112 vertex formats and modes, 4000 visibility graphs, 300 sorted meshes, 98 chunk sections with 1,128,206 vertices: 0 wrong, also with all mods.
 - Light: 360 rounds of changes in three made-up worlds and the loaded level, 1,197,092 steps: every light value, every section reported to players and every step count the same as the game's own engine.
 - World generation: 963 hashes of terrain, biomes, heights, features and caves in three dimensions are the same with Anvil off and on, in vanilla and with all 38 mods, and with a surface rule Anvil does not know. Features are made one chunk at a time for this, because the game itself is not repeatable when neighbors race.
 - `bench/world.sh`: Anvil on equals off, and off equals off. A chain of TNT is part of it, and every light value is in the comparison.
-- Pictures, vanilla: behind a wall, wall with holes, from the side, no wall, inventory: 0 of 921,600 pixels differ. Name tags and signs: 61 pixels, against 84 between two runs with Anvil off.
+- Pictures, vanilla: behind a wall, wall with holes, from the side, no wall, inventory: 0 of 921,600 pixels differ. Name tags and signs: 61 to 101 pixels, against 84 between two runs with Anvil off (a mob that moves).
 - Pictures, all mods: the same five views: 0 of 921,600 pixels differ. Name tags and signs vary at letter edges from run to run: 1595 and 418 pixels off against on, 1434 off against off.
-- Later runs with the `startup` switches, all mods: one pixel of 921,600 differs in the view without a wall, the same pixel each time; cause not found.
-- Pictures with Opal Shaders and our own shadow pack: shadows of mobs and chests behind walls are the same with Anvil off and on, 0 of 921,600 pixels in five of six runs. The first run, with Anvil off, differs from all others by 5066 pixels at the horizon. With the pack off: 0 pixels, and the mobs are hidden.
+- One pixel in the view without a wall differs now and then. It is not Anvil: it also changes between two runs with Anvil off.
+- All mods, the latest runs: 0 pixels in four views. In the inventory two starter books can be in swapped slots: each mod gives its book in the order the mods started, which differs from run to run.
+- Pictures with Opal Shaders and our own shadow pack: shadows of mobs and chests behind walls are the same with Anvil off and on, 0 of 921,600 pixels in five of six runs. The first run, with Anvil off, differs from all others by 5066 pixels at the horizon. Run again with the vertex switches: 0 pixels. With the pack off: 0 pixels, and the mobs are hidden.
 - Startup work, all mods, compared with the game's own: 713,972 shape caches, 8224 needed models, the grouping and parts of 511,245 multipart states: 0 wrong. The pictures are the same after a resource reload.
 - Particle corners: at most 0.000004 blocks from where JOML puts them.
 
