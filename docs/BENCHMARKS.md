@@ -39,7 +39,7 @@ Self test: `MOD_SELFTEST=1 ./gradlew runServer -PdevTools`. Rules: one PC, one r
 
 **The tick time with all mods shows no proven gain**: the PC was at 76 to 100% load and the two runs with Anvil on disagree. It needs a quiet PC.
 
-**Start times are from a development client on a busy PC**, so the seconds are rough. An earlier pair was 92 s off and 61 s on. Every all-mods run with Anvil on was faster than every run with it off.
+**Start times are from a development client on a busy PC**, so the seconds are rough. All launches that evening: 80 to 171 s off, 47 to 87 s on. In each of the three pairs run back to back, on was faster (92 and 61 s, 163 and 69 s, 171 and 52 s).
 In vanilla the difference is within what two equal runs differ by.
 
 The server scene is 400 crowded animals and villagers, 2048 hoppers and 1024 furnaces.
