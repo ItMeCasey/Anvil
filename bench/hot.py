@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Hot methods of one thread in a recording, by own time, by time within, and by garbage made.  hot.py results/<run>/run.jfr "Server thread" [method the stack must hold]"""
+"""Hot methods of one thread in a recording, by own time, by time within, and by garbage made.  hot.py results/<run>/run.jfr "Server thread" [method the stack must hold]
+A sample in native code (drawing, waiting for the graphics card) counts double, because those are taken half as often; it is named by the Java method that called it."""
 import collections
 import re
 import subprocess
@@ -23,11 +24,12 @@ def table(title, counter, total, rows):
 
 need = sys.argv[3] if len(sys.argv) > 3 else ""
 own, within, total = collections.Counter(), collections.Counter(), 0
-for _, frames in events("jdk.ExecutionSample"):
-    if frames and any(need in f for f in frames):
-        total += 1
-        own[frames[0]] += 1
-        within.update(set(frames))
+for kind, weight in (("jdk.ExecutionSample", 1), ("jdk.NativeMethodSample", 2)):
+    for _, frames in events(kind):
+        if frames and any(need in f for f in frames):
+            total += weight
+            own[frames[0] + (" (native)" if weight == 2 else "")] += weight
+            within.update(dict.fromkeys(frames, weight))
 print("samples", total)
 table("own time", own, max(total, 1), 40)
 table("within", within, max(total, 1), 90)

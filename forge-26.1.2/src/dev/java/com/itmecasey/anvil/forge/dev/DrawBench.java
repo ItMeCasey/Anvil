@@ -72,6 +72,114 @@ final class DrawBench {
         return bytes;
     }
 
+    /** The places the meshes keep, against the game's own tables. */
+    static void places(Minecraft game) throws ReflectiveOperationException {
+        if (!com.itmecasey.anvil.culling.Placed.class.isAssignableFrom(net.minecraft.client.renderer.chunk.CompiledSectionMesh.class)) {
+            return;
+        }
+        int places = 0;
+        int wrong = 0;
+        var dispatcher = game.levelRenderer.getSectionRenderDispatcher();
+        List<Object> buffers = new ArrayList<>();
+        for (var field : dispatcher.getClass().getDeclaredFields()) {
+            field.setAccessible(true);
+            if (field.get(dispatcher) instanceof java.util.Map<?, ?> map) {
+                for (Object value : map.values()) {
+                    if (value.getClass().getSimpleName().equals("SectionUberBuffers")) {
+                        for (String part : List.of("vertexBuffer", "indexBuffer")) {
+                            var buffer = value.getClass().getDeclaredField(part);
+                            buffer.setAccessible(true);
+                            if (buffer.get(value) != null) {
+                                buffers.add(buffer.get(value));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        var table = com.mojang.blaze3d.vertex.UberGpuBuffer.class.getDeclaredField("allocationMap");
+        table.setAccessible(true);
+        for (Object buffer : buffers) {
+            var map = (java.util.Map<?, ?>) table.get(buffer);
+            places += map.size();
+            for (var entry : map.entrySet()) {
+                wrong += entry.getKey() instanceof com.itmecasey.anvil.culling.Placed placed && placed.anvil$place(buffer) == entry.getValue() ? 0 : 1;
+                for (Object other : buffers) {
+                    wrong += entry.getKey() instanceof com.itmecasey.anvil.culling.Placed placed && placed.anvil$place(other) == ((java.util.Map<?, ?>) table.get(other)).get(entry.getKey()) ? 0 : 1;
+                }
+            }
+        }
+        int ready = 0;
+        for (Object buffer : buffers) {
+            for (Object key : ((java.util.Map<?, ?>) table.get(buffer)).keySet()) {
+                var mesh = (net.minecraft.client.renderer.chunk.SectionMesh) key;
+                for (var layer : net.minecraft.client.renderer.chunk.ChunkSectionLayer.values()) {
+                    var kept = ((com.itmecasey.anvil.culling.Placed) mesh).anvil$slice(layer);
+                    ready += kept != null ? 1 : 0;
+                    wrong += (kept == null || kept.equals(dispatcher.getRenderSectionSlice(mesh, layer))) && java.util.Objects.equals(((com.itmecasey.anvil.culling.Placed) mesh).anvil$draw(layer), mesh.getSectionDraw(layer)) ? 0 : 1;
+                }
+            }
+        }
+        report(places > 100 && ready > 100 && wrong == 0, "places of meshes (" + buffers.size() + " buffers, " + places + " places, " + ready + " finished answers, " + wrong + " wrong)");
+    }
+
+    private static int tint(net.minecraft.client.multiplayer.ClientLevel level, BlockPos pos, net.minecraft.world.level.ColorResolver resolver, int reach) {
+        int red = 0;
+        int green = 0;
+        int blue = 0;
+        int count = 0;
+        BlockPos.MutableBlockPos next = new BlockPos.MutableBlockPos();
+        for (int z = -reach; z <= reach; z++) {
+            for (int x = -reach; x <= reach; x++, count++) {
+                next.set(pos.getX() + x, pos.getY(), pos.getZ() + z);
+                int color = resolver.getColor(level.getBiome(next).value(), next.getX(), next.getZ());
+                red += color >> 16 & 255;
+                green += color >> 8 & 255;
+                blue += color & 255;
+            }
+        }
+        return red / count << 16 | green / count << 8 | blue / count;
+    }
+
+    /** Blended biome colors around the player, row by row as meshes ask for them and all over the place, against the plain sum. */
+    static void tints(Minecraft game) {
+        var level = game.level;
+        int reach = game.options.biomeBlendRadius().get();
+        Random random = new Random(6);
+        BlockPos middle = game.player.blockPosition();
+        var colors = List.of(net.minecraft.client.renderer.BiomeColors.GRASS_COLOR_RESOLVER, net.minecraft.client.renderer.BiomeColors.FOLIAGE_COLOR_RESOLVER, net.minecraft.client.renderer.BiomeColors.WATER_COLOR_RESOLVER);
+        BlockPos[] spots = new BlockPos[40_000];
+        for (int i = 0; i < spots.length; i++) {
+            spots[i] = i < 30_000 ? new BlockPos(middle.getX() - 60 + i % 120, 64 + i / 15_000 * 16, middle.getZ() - 62 + i / 120 % 125)
+                    : middle.offset(random.nextInt(240) - 120, random.nextInt(200) - 180, random.nextInt(240) - 120);
+        }
+        int wrong = 0;
+        var kinds = new java.util.HashSet<Integer>();
+        for (int i = 0; i < spots.length; i++) {
+            int expected = tint(level, spots[i], colors.get(i % 3), reach);
+            kinds.add(expected);
+            wrong += (level.calculateBlockTint(spots[i], colors.get(i % 3)) & 0xFFFFFF) == expected ? 0 : 1;
+        }
+        report(kinds.size() > 8 && wrong == 0, "biome colors (" + spots.length + " blocks, " + kinds.size() + " colors, " + wrong + " wrong)");
+        long[][] times = new long[2][15];
+        int[] sum = new int[1];
+        for (int round = 0; round < 15; round++) {
+            long start = System.nanoTime();
+            for (int i = 0; i < 30_000; i++) {
+                sum[0] += tint(level, spots[i], colors.get(0), reach);
+            }
+            long half = System.nanoTime();
+            for (int i = 0; i < 30_000; i++) {
+                sum[0] += level.calculateBlockTint(spots[i], colors.get(0));
+            }
+            times[0][round] = half - start;
+            times[1][round] = System.nanoTime() - half;
+        }
+        Arrays.sort(times[0]);
+        Arrays.sort(times[1]);
+        System.out.printf("BENCH paired biome color per block off_us=%.3f on_us=%.3f (%d)%n", times[0][7] / 3e7, times[1][7] / 3e7, sum[0] & 1);
+    }
+
     static void models() {
         List<ModelPart> parts = new ArrayList<>();
         for (var layer : LayerDefinitions.createRoots().values()) {

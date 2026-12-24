@@ -32,7 +32,9 @@
     "biome_search.RTreeSubTreeMixin",
     "block_writes.FluidInvoker",
     "block_writes.FluidStateMixin",
-    "block_writes.ProtoChunkMixin"
+    "block_writes.ProtoChunkMixin",
+    "chunk_lookup.GenerationChunkHolderAccessor",
+    "chunk_lookup.WorldGenRegionMixin"
   ],
   "client": [],
   "injectors": {

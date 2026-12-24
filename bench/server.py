@@ -2,10 +2,12 @@
 """Server benchmark for Forge 26.1.2 on this PC.
 
 server.py fetch                              download the studio mods used by the allmods profile
-server.py run vanilla|allmods on|off|NAMES   tick time, single operations and heap; NAMES is a comma list of switches to turn on
+server.py run vanilla|allmods on|off|NAMES   tick time, single operations and heap; NAMES is a comma list of switches to turn on,
+                                             no-NAMES of those to turn off while all others are on
 server.py gen on|off|NAMES                   time and processor time per new chunk in every dimension
 server.py gensteps on|off|NAMES              the heavy steps of a new chunk, each alone on one thread
 server.py gencheck on|off|NAMES [second] [allmods]   a hash of every new chunk
+server.py players|redstone on|off|NAMES [allmods]   20 simulated players in a normal world; redstone, then redstone with dropped items
 server.py world on|off|NAMES [second]        a fixed-seed machine world; prints a hash that must not depend on the switches"""
 import os
 import platform
@@ -24,6 +26,16 @@ MAVEN = "/var/www/maven/com/itmecasey"
 BASH = r"C:\Program Files\Git\usr\bin\bash.exe"
 
 
+DIRECT = os.environ.get("ANVIL_DIRECT") == "1"  # set by buildpc.py on the build PC, where nothing else may run
+
+
+def gradle(*args):
+    """The command that runs Gradle: behind this PC's slot script, or straight on the build PC."""
+    if DIRECT:
+        return ["cmd", "/c", "gradlew.bat", *args, "--no-daemon", "--console=plain"]
+    return [BASH, (Path.home() / ".claude" / "tools" / "gradle-slot.sh").as_posix(), "./gradlew", *args, "--no-daemon"]
+
+
 def fetch():
     """The newest released Forge 26.1.2 jar of every studio mod (API-only artifacts left out)."""
     script = (f'cd {MAVEN} && for a in *; do case $a in *-api) continue;; esac; '
@@ -39,10 +51,11 @@ def fetch():
 
 def switches(anvil):
     """config/anvil.properties with everything on, everything off, or only the named switches on."""
-    names = re.findall(r'"((?:memory|logic|culling|network|startup|worldgen)\.\w+)"', SWITCHES.read_text())
-    wanted = names if anvil == "on" else [] if anvil == "off" else anvil.split(",")
-    if set(wanted) - set(names):
-        sys.exit(f"unknown switch: {set(wanted) - set(names)}")
+    names = re.findall(r'"((?:memory|logic|culling|network|startup|worldgen)\.\w+)"', SWITCHES.read_text().split("SHARED")[0])
+    listed = [] if anvil in ("on", "off") else anvil.removeprefix("no-").split(",")
+    if set(listed) - set(names):
+        sys.exit(f"unknown switch: {set(listed) - set(names)}")
+    wanted = [name for name in names if name not in listed] if anvil == "on" or anvil.startswith("no-") else listed
     return "".join(f"{name}={'true' if name in wanted else 'false'}\n" for name in names)
 
 
@@ -63,13 +76,12 @@ def run(profile, anvil="off", mode="1", folder="run", port=8771):
     (game / "config").mkdir(exist_ok=True)
     (game / "config" / "anvil.properties").write_text(switches(anvil))
     (game / "eula.txt").write_text("eula=true\n")
-    kind = "normal" if mode.startswith("gen") else "flat"
+    kind = "normal" if mode.startswith("gen") or mode == "players" else "flat"
     (game / "server.properties").write_text(f"online-mode=false\nlevel-type=minecraft\\:{kind}\nlevel-seed=1\nmax-tick-time=-1\npause-when-empty-seconds=-1\n"
                                             f"server-ip=127.0.0.1\nserver-port={port}\n")
     env = {**os.environ, "ANVIL_BENCH": mode, "ANVIL_RUN_DIR": folder, "ANVIL_BENCH_OUT": out.as_posix()}
-    slot = (Path.home() / ".claude" / "tools" / "gradle-slot.sh").as_posix()
     with open(out / "server.log", "w", encoding="utf-8") as log:
-        subprocess.run([BASH, slot, "./gradlew", "runServer", "-PdevTools", "--no-daemon"], cwd=MODULE, env=env,
+        subprocess.run(gradle("runServer", "-PdevTools"), cwd=MODULE, env=env,
                        stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, timeout=1800)
     shutil.rmtree(game / "mods", ignore_errors=True)  # left behind, the jars would join the self test
     text = (out / "server.log").read_text(encoding="utf-8", errors="replace")
@@ -89,6 +101,8 @@ if __name__ == "__main__":
         # Two at a time are fine here: these runs compare results, not speed.
         second = len(sys.argv) > 3 and sys.argv[3] == "second"
         run("world2" if second else "world", sys.argv[2], "world", "runs/world2" if second else "runs/world1", 8772 if second else 8770)
+    elif sys.argv[1] in ("players", "redstone"):
+        run(sys.argv[1] + ("-allmods" if "allmods" in sys.argv[3:] else ""), sys.argv[2], sys.argv[1], f"runs/{sys.argv[1]}")
     elif sys.argv[1] in ("gen", "gensteps", "gencheck"):
         second = "second" in sys.argv[3:]
         run(sys.argv[1] + ("2" if second else "") + ("-allmods" if "allmods" in sys.argv[3:] else ""), sys.argv[2], sys.argv[1], "runs/gen2" if second else "runs/gen1", 8772 if second else 8770)  # The client starts in the world of runs/world1.

@@ -23,7 +23,11 @@
     "terrain_light.CacheMixin",
     "visibility_graph.VisGraphMixin",
     "quad_sorting.SortStateMixin",
-    "quad_sorting.VertexSortingMixin"
+    "quad_sorting.VertexSortingMixin",
+    "terrain_draws.CompiledSectionMeshMixin",
+    "terrain_draws.LevelRendererMixin",
+    "terrain_draws.UberGpuBufferMixin",
+    "biome_colors.ClientLevelMixin"
   ],
   "injectors": {
     "defaultRequire": 1

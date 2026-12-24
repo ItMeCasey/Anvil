@@ -21,6 +21,7 @@ Spend: none
 - [x] Shader mods: culling and batching step aside while a pack is on, tested with Opal (w:2)
 - [ ] Tested with OptiFine, and Opal with a well-known pack (w:2)
 - [x] Network: packet compression, saving points of interest (w:2)
+- [x] Gaps found by profiling: mob tracking, redstone wires, resting items and orbs, terrain draw list, biome colors, chunk lookup (w:4)
 - [x] Startup: model dependencies, multipart models, shape caches (w:4)
 
 ## Proof
@@ -29,7 +30,8 @@ Spend: none
 - [x] Server measurements, vanilla and all mods (w:2)
 - [x] Reviewed by a second reader, and the findings fixed (w:2)
 - [x] Client measurements and picture comparison, vanilla and all mods (w:3)
-- [ ] Server tick with all mods measured again on a quiet PC (w:1)
+- [x] Server tick with all mods measured again on a quiet PC (w:1)
+- [x] Scenes with players, redstone, drops and flying, measured on the build PC (w:2)
 - [ ] Casey has played it and approved it (w:1)
 
 ## Other versions

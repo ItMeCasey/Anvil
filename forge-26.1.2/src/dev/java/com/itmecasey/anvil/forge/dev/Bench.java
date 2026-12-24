@@ -7,11 +7,17 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.server.ServerStartedEvent;
 
-/** Server baseline (ANVIL_BENCH=1): builds a fixed scene, warms up, times ticks, dumps the heap and stops the server. */
+/**
+ * Server baseline (ANVIL_BENCH=1): builds a fixed scene, warms up, times ticks, dumps the heap and stops the server.
+ * ANVIL_BENCH=redstone: redstone alone, then with dropped items. ANVIL_BENCH=players: 20 players at 20 ticks per second. Both only time and record.
+ */
 public final class Bench {
     /** ANVIL_QUICK: only the mob, path and explosion times, for repeating them often. */
     private static final boolean QUICK = System.getenv("ANVIL_QUICK") != null;
-    private static final int WARMUP = QUICK ? 300 : 600;
+    private static final String MODE = System.getenv("ANVIL_BENCH");
+    private static final boolean PLAYERS = "players".equals(MODE);
+    private static final boolean REDSTONE = "redstone".equals(MODE);
+    private static final int WARMUP = QUICK ? 300 : PLAYERS ? 1200 : 600;
     private static final int SAMPLES = QUICK ? 100 : 1200;
     private static final long[] TIMES = new long[SAMPLES];
     private static int tick = -1;
@@ -25,13 +31,38 @@ public final class Bench {
         ServerStartedEvent.BUS.addListener((ServerStartedEvent event) -> {
             System.out.println("BENCH startup_ms=" + ManagementFactory.getRuntimeMXBean().getUptime());
             server = event.getServer();
+            if (PLAYERS) {
+                Players.join(server);
+                tick = 0;
+                return;
+            }
             Scene.run(server, "forceload add -64 -64 127 127");
-            Scene.crowded(server);
+            if (REDSTONE) {
+                Scene.run(server, "forceload add 128 -64 143 127", "gamerule minecraft:spawn_mobs false");
+                Scene.redstone(server);
+            } else {
+                Scene.crowded(server);
+            }
             tick = 0;
             // As fast as it can go: the time per tick is what counts, not 20 per second.
             server.tickRateManager().requestGameToSprint(100_000);
         });
-        TickEvent.ServerTickEvent.Pre.BUS.addListener((TickEvent.ServerTickEvent.Pre event) -> start = System.nanoTime());
+        TickEvent.ServerTickEvent.Pre.BUS.addListener((TickEvent.ServerTickEvent.Pre event) -> {
+            if (tick == 600 && PLAYERS) {
+                Players.build(server);
+            }
+            if (tick == WARMUP && (PLAYERS || REDSTONE)) {
+                Players.measure();
+                Recorder.start();
+            }
+            start = System.nanoTime();
+            if (tick >= 0 && REDSTONE) { // Wires change at once, so this is part of the tick.
+                Scene.pulse(server, tick);
+            }
+            if (tick >= 0 && PLAYERS) { // The game does this for every movement packet, before the tick.
+                Players.move(tick);
+            }
+        });
         TickEvent.ServerTickEvent.Post.BUS.addListener((TickEvent.ServerTickEvent.Post event) -> {
             if (tick < 0) {
                 return;
@@ -40,17 +71,50 @@ public final class Bench {
                 TIMES[tick - WARMUP] = System.nanoTime() - start;
             }
             if (++tick == WARMUP + SAMPLES) {
-                report(server);
+                if (PLAYERS || REDSTONE) {
+                    scene();
+                } else {
+                    report(server);
+                }
             }
         });
     }
 
-    private static void report(MinecraftServer server) {
+    private static boolean dropped;
+
+    private static void scene() {
+        String name = PLAYERS ? "players" : dropped ? "drops" : "redstone";
+        Recorder.stop(name);
+        times(name + " ");
+        if (PLAYERS) {
+            Players.report(server, SAMPLES);
+        } else if (!dropped) {
+            dropped = true;
+            Scene.drops(server);
+            tick = 0;
+            return;
+        } else {
+            int items = 0;
+            for (var entity : server.overworld().getAllEntities()) {
+                items += entity instanceof net.minecraft.world.entity.item.ItemEntity ? 1 : 0;
+            }
+            System.out.println("BENCH items=" + items);
+        }
+        System.out.println("BENCH DONE");
+        tick = -1;
+        server.halt(false);
+    }
+
+    private static void times(String name) {
         long[] sorted = TIMES.clone();
         Arrays.sort(sorted);
-        System.out.printf("BENCH mspt_mean=%.2f mspt_p50=%.2f mspt_p95=%.2f mspt_p99=%.2f%n",
+        System.out.printf("BENCH %smspt_mean=%.2f mspt_p50=%.2f mspt_p95=%.2f mspt_p99=%.2f%n", name,
                 Arrays.stream(sorted).average().orElse(0) / 1e6, sorted[SAMPLES / 2] / 1e6,
                 sorted[SAMPLES * 95 / 100] / 1e6, sorted[SAMPLES * 99 / 100] / 1e6);
+    }
+
+    private static void report(MinecraftServer server) {
+        times("");
         int entities = 0;
         for (var ignored : server.overworld().getAllEntities()) {
             entities++;

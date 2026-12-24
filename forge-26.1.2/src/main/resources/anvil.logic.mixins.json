@@ -50,7 +50,14 @@
     "block_effects.EntityMixin",
     "block_effects.MovementMixin",
     "block_effects.StepBasedCollectorMixin",
-    "wall_check.EntityMixin"
+    "wall_check.EntityMixin",
+    "entity_tracking.TrackedEntityMixin",
+    "redstone_wire.DefaultRedstoneWireEvaluatorMixin",
+    "redstone_wire.RedStoneWireBlockMixin",
+    "resting.EntityMixin",
+    "resting.LevelChunkSectionMixin",
+    "resting_items.ItemEntityMixin",
+    "resting_orbs.ExperienceOrbMixin"
   ],
   "client": [],
   "injectors": {

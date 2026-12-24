@@ -28,6 +28,10 @@ bench/                       scripts that run and compare
 | `logic.cube_shapes` | both | A full block's collision shape is three numbers with its own arithmetic, not a general shape with lists of edges |
 | `logic.block_effects` | both | When a move passes through nothing but air, the walk from block to block for fire, cobwebs, portals and the like is skipped |
 | `logic.wall_check` | both | "Is the head inside a block" is a plain loop instead of a stream, for every mob every tick |
+| `logic.entity_tracking` | server | Who is shown which mob: no stream is built to learn that nobody rides on it, and mobs nobody sees and that are too far away are settled first |
+| `logic.redstone_wire` | server | How strong a wire should be: the same blocks in the same order, read from the chunk section kept from the last one; air and other wires are not asked for power |
+| `logic.resting_items` | both | A dropped item that lies still keeps what the blocks around it answered, until one of the chunk sections there changes |
+| `logic.resting_orbs` | both | The same for experience orbs. Both share the mixins in `logic.resting`, applied while one of the two is on |
 | `logic.poi_search` | server | The sections of a chunk that hold points of interest are remembered |
 | `logic.hopper_sleep` | server | An idle hopper repeats its search only after something it can reach has changed |
 | `logic.scheduled_ticks` | server | Block and fluid ticks: chunks are not scanned until the earliest tick is due |
@@ -50,6 +54,8 @@ bench/                       scripts that run and compare
 | `culling.terrain_light` | client | The light and shade of blocks around a section are remembered in a flat table instead of a list of the last 100 |
 | `culling.visibility_graph` | client | What can be seen through a section is filled a row of 16 blocks at a time |
 | `culling.quad_sorting` | client | Translucent surfaces are sorted as plain numbers and their order is written surface by surface |
+| `culling.terrain_draws` | client | A section mesh keeps what is drawn of it and where that lies in the big vertex buffers in one small array, instead of being looked up for every layer in every frame; all sections share one matrix |
+| `culling.biome_colors` | client | Blended grass, leaf and water colors reuse the biomes just looked up for the block next to it |
 | `network.compression` | both | Packets are compressed from one pooled buffer into another without a copy |
 | `network.poi_saving` | server | Points of interest are encoded for saving on a worker thread |
 | `startup.model_dependencies` | client | Each model is asked once which models it needs, not once per block state |
@@ -62,15 +68,21 @@ bench/                       scripts that run and compare
 | `worldgen.surface_rules` | server | The surface rules become one tree in which equal conditions are asked once per block or column; the biome lookup remembers its corners |
 | `worldgen.biome_search` | server | The biome search reads its bounds from flat arrays and stops at the first one that is too far |
 | `worldgen.block_writes` | server | Setting a block in a chunk being made updates its height maps without walking two sets; a fluid state remembers whether it is empty |
+| `worldgen.chunk_lookup` | server | A region being generated remembers its neighbor chunks, and that the game has not replaced them, instead of asking the future for every block |
 
 ## Hopper sleeping
 
-The one change with state of its own. A hopper that moved nothing twice in a row notes a counter for each block column it can reach
+A hopper that moved nothing twice in a row notes a counter for each block column it can reach
 (its own, its target, and the other half of a double chest). Chunks count up on every block change, block entity change, and container
 `setChanged`, and on load and unload. A reload of data packs wakes it too. While the counters stand still and no item entity or container entity is in the chunk sections around
 it, the hopper skips the search. Cooldown and tick time are still updated every tick, so timing is as in vanilla.
 
 It never sleeps next to a container from another mod, a powered hopper is left alone, and a modded hopper class is not touched.
+
+## Things that lie still
+
+An item or orb keeps three answers of the blocks around it: is the box free, what does it collide with, what does it stand on. Each holds while the box is the same and a counter in every chunk section around it stands still.
+The counter goes up on every block written through the section. Boxes near a block with a collision method of its own (powder snow, scaffolding, fluids), a block entity or a dynamic shape are never remembered. Entities and the world border are asked every time.
 
 ## Switches
 

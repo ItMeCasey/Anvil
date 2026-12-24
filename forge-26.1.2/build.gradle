@@ -38,6 +38,9 @@ minecraft {
             }
             mixinConfigs.each { args "--mixin.config=${it}" }
             def benchOut = System.getenv('ANVIL_BENCH_OUT')
+            if (benchOut && System.getenv('ANVIL_BENCH') in ['players', 'redstone', 'fly']) {
+                jvmArgs '-Xms4G', '-Xmx4G', "-Danvil.recording=${benchOut}/run.jfr" // These record the measured part themselves.
+            }
             if (benchOut && System.getenv('ANVIL_BENCH') in ['1', 'gen']) {
                 jvmArgs '-Xms4G', '-Xmx4G', "-XX:StartFlightRecording=filename=${benchOut}/run.jfr,settings=profile,dumponexit=true"
             }

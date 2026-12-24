@@ -41,6 +41,7 @@ public final class WorldRun {
                 int step = ++tick - SETTLE;
                 if (step == 0) {
                     Scene.machines(server);
+                    Scene.loose(server);
                 } else if (step > 0) {
                     for (int x = 0; x < 7; x++) {
                         for (int z = 0; z < 7; z++) {
@@ -48,6 +49,8 @@ public final class WorldRun {
                         }
                     }
                     Scene.machineStep(server, step);
+                    Scene.looseStep(server, step);
+                    seedEntities();
                     if (step <= 200) {
                         changes(step);
                     }
@@ -82,6 +85,25 @@ public final class WorldRun {
             java.lang.reflect.Field position = net.minecraft.world.level.Level.class.getDeclaredField("randValue");
             position.setAccessible(true);
             position.setInt(server.overworld(), (int) (seed * 0x9E3779B9L));
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static final java.util.Set<Integer> SEEDED = new java.util.HashSet<>();
+
+    /** Every entity has random values of its own, which differ from run to run. */
+    private static void seedEntities() {
+        try {
+            java.lang.reflect.Field random = Entity.class.getDeclaredField("random");
+            random.setAccessible(true);
+            int number = 0;
+            for (Entity entity : server.overworld().getAllEntities()) {
+                number++;
+                if (SEEDED.add(entity.getId())) {
+                    ((net.minecraft.util.RandomSource) random.get(entity)).setSeed(number * 31L + tick);
+                }
+            }
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException(e);
         }
@@ -122,14 +144,19 @@ public final class WorldRun {
             }
         }
         long items = 0;
+        long loose = 0;
+        int orbs = 0;
         for (Entity entity : level.getAllEntities()) {
             if (entity instanceof ItemEntity item) {
                 items += item.getItem().getCount();
+            } else if (entity instanceof net.minecraft.world.entity.ExperienceOrb) {
+                orbs++;
             }
+            loose = loose * 31 + (entity.position() + " " + entity.getDeltaMovement() + " " + entity.onGround() + " " + entity.tickCount + " " + entity.getRemainingFireTicks()).hashCode();
         }
         long light = light(level);
         System.out.println("WORLD tick=" + step + " blocks=" + Long.toHexString(blocks) + " containers=" + Long.toHexString(containers)
-                + " count=" + blockEntities + " items=" + items + " light=" + Long.toHexString(light) + " random=" + Long.toHexString(peek(level)));
+                + " count=" + blockEntities + " items=" + items + " orbs=" + orbs + " loose=" + Long.toHexString(loose) + " light=" + Long.toHexString(light) + " random=" + Long.toHexString(peek(level)));
         System.out.print(detail);
     }
 

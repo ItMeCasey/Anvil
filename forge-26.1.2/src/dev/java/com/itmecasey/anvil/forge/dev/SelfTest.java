@@ -112,10 +112,17 @@ public final class SelfTest {
         guarded("full blocks", () -> report("full blocks as shapes", MoveCheck.cubes(200_000)));
         guarded("wall check", () -> report("heads in blocks", MoveCheck.walls(level)));
         guarded("block effects", () -> report("ways through air", MoveCheck.air(level, level.getAllEntities().iterator().next(), 60_000)));
+        guarded("wire power", () -> GapCheck.wires(level, SelfTest::check));
+        guarded("things that lie still", () -> {
+            if (com.itmecasey.anvil.logic.Resting.Counted.class.isAssignableFrom(net.minecraft.world.level.chunk.LevelChunkSection.class)) {
+                GapCheck.resting(level, SelfTest::check);
+            }
+        });
         guarded("huge areas", () -> hugeAreas(level));
         guarded("missing classes", SelfTest::missingClasses);
         guarded("compression", SelfTest::compression);
         guarded("poi saving", () -> poiSaving(level));
+        guarded("who is shown", () -> GapCheck.seen(server, level, SelfTest::check));
         System.out.println("SELFTEST DONE failures=" + failures);
         server.halt(false);
     }

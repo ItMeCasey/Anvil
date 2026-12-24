@@ -46,6 +46,10 @@ public final class ClientBench {
     }
 
     public static void install() {
+        if ("fly".equals(System.getenv("ANVIL_BENCH"))) {
+            FlyBench.install();
+            return;
+        }
         if (System.getenv("ANVIL_SHADOWS") != null) {
             VIEWS.add(new View("shadows", true, ClientBench::shadows));
             listen();
@@ -144,7 +148,7 @@ public final class ClientBench {
     }
 
     /** The test world is a throwaway copy made without the other mods, and the game asks before opening such a world. */
-    private static void passWarning(Minecraft game) {
+    static void passWarning(Minecraft game) {
         var yes = java.util.Set.of("Proceed", "Yes", "I know what I'm doing!", "Load Anyway", "Continue");
         List<String> labels = new ArrayList<>();
         for (var child : List.copyOf(game.screen.children())) {

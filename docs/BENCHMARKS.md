@@ -14,6 +14,10 @@ between equal runs; the numbers per operation and the paired ones do not. "All m
 | `python bench/server.py run vanilla logic.hopper_sleep` | Only the named switches on |
 | `bash bench/gen.sh` | World generation: every block, biome and height of fixed places in all three dimensions, off, off and on |
 | `python bench/server.py gen off` | Time per new chunk; `gensteps` times setting up, filling and surface alone on one thread |
+| `python bench/server.py players on allmods` | 20 simulated players in a normal world; `redstone` is wires, then wires with dropped items and orbs |
+| `python bench/client.py fly allmods on` | Flying over new land, over known land, and turning; needs the world of `players` |
+| `no-NAMES` instead of `on` | Everything on except the named switches |
+| `python bench/buildpc.py server players on allmods` | The same on the build PC; `sync` first, `fetch` the results, and hold that PC while it runs |
 | `ANVIL_QUICK=move python bench/server.py run vanilla on` | Moving against blocks and through air, and the tick, in a short run |
 | `python bench/hot.py RUN.jfr THREAD [METHOD]` | Hot methods of one thread, and what makes its garbage |
 | `python bench/histogram.py A B` | Which classes take more or less heap |
@@ -70,6 +74,28 @@ The server scene is 400 crowded animals and villagers, 2048 hoppers and 1024 fur
 Nearly all of the all-mods memory comes from one block with 479,232 states (`techlights:tech_bar`). A pack without such a block gains a few MB.
 In vanilla the saving (3 to 5 MB) is about what loading the mixins costs.
 
+### On the build PC
+
+Another machine (i7-4790K, GeForce GT 1030, 24 GB, Windows 10) with nothing else running. Its numbers compare only with each other. All 38 mods, two runs each, December 24, 2026.
+
+| | Off | On |
+|---|---|---|
+| Server tick | 13.1 and 13.4 ms | 8.1 and 7.7 ms |
+| the same, slowest 1% | 18.2 and 18.0 ms | 11.9 and 10.6 ms |
+| Client frame, mobs behind a wall | 11.5 and 10.7 ms | 1.4 and 1.0 ms |
+| Client frame, 867 mobs in view | 10.7 and 10.2 ms | 4.8 and 4.6 ms |
+| Client frame, 200 name tags and signs | 18.7 and 18.2 ms | 11.5 and 11.4 ms |
+| Client frame, 16,384 particles | 7.0 and 6.9 ms | 4.2 and 4.0 ms |
+| Mesh of one chunk section | 3.56 and 3.51 ms | 2.62 and 2.72 ms |
+| Client heap | 456 and 458 MB | 396 and 394 MB |
+| Server heap | 335 and 335 MB | 320 and 320 MB |
+| Client start to title screen | 26.8 and 27.4 s | 24.7 and 24.7 s |
+
+The memory gain is smaller than in the table above because TechLights 2026.12.9 no longer has the block with 479,232 states.
+
+Scenes with every switch on, before the last seven were written (they show where the time went): 20 players 53.2 and 55.1 ms per tick, redstone 10.6 and 10.4 ms, redstone with drops 15.8 and 16.1 ms.
+With all 51: 50.0 and 49.8 ms, 7.9 and 7.7 ms, 12.1 and 11.9 ms. While flying 30 blocks per second over new land only about half of it arrives in time; generating it is the limit, not drawing.
+
 ## Per switch
 
 | Switch | Off | On | Result |
@@ -85,6 +111,10 @@ In vanilla the saving (3 to 5 MB) is about what loading the mixins costs.
 | `logic.cube_shapes` | 3771 to 3981 ns | 2362 ns | per walking step against blocks with only this switch on; with all of them 1327 to 1459 ns |
 | `logic.block_effects` | 842 to 875 ns | 401 ns | per walking step; standing: 536 to 572 ns, 281 ns |
 | `logic.wall_check` | 169 to 173 ns | 111 to 120 ns | per mob per tick. **Small** |
+| `logic.entity_tracking` | 57.4 and 53.6 ms | 50.0 and 49.8 ms | server tick with 20 players, build PC |
+| `logic.redstone_wire` | 10.7 and 10.4 ms | 7.9 and 7.7 ms | server tick of the redstone scene, build PC. The two switches below are off and on with it, but nothing lies around there |
+| `logic.resting_items` | 12.3 ms | 12.1 and 11.9 ms | server tick with 1500 items and 500 orbs, build PC, one run off. **Lost in noise** |
+| `logic.resting_orbs` | 13.0 ms | 12.1 and 11.9 ms | the same scene, one run off |
 | `logic.poi_search` | 71 us | 1.4 us | 50 times faster per villager search |
 | `logic.hopper_sleep` | 223 ns | 34 ns | 6 times faster per idle hopper tick |
 | `logic.scheduled_ticks` | 14.9 us | 0.015 us | per tick, 2000 chunks with nothing due |
@@ -110,6 +140,8 @@ In vanilla the saving (3 to 5 MB) is about what loading the mixins costs.
 | `culling.terrain_light` | 7.62 ms | 6.46 ms | the same |
 | `culling.visibility_graph` | 3.97 ms | 3.92 ms | the same: **1%** |
 | `culling.quad_sorting` | 118 to 201 us | 41 to 56 us | sorting 1000 surfaces. **Lost in noise** for a whole frame |
+| `culling.terrain_draws` | 27 to 30% (turning), 30 to 33% (flying) | 14 to 21%, 18 to 22% | of the render thread, build PC, three runs each. Frame while flying over known land: 3.52, 3.89 and 3.81 ms off, 3.36, 3.75 and 3.78 ms on. Turning and new land: **no gain** in frame time, the graphics card is the limit there |
+| `culling.biome_colors` | 5.4 to 6.9 us | 1.9 to 2.4 us | blending one block. About 10% of the mesh threads before; **no gain** in frame time |
 | `network.compression` | 2472 and 60,472 bytes | 600 and 984 bytes | garbage per packet of 2 and 60 KB; **no faster** |
 | `network.poi_saving` | 41.9 to 72.8 us | 17.5 to 19.9 us | server thread time per saved chunk |
 | `startup.model_dependencies` | 49.9 to 64.6 s | 0.09 s | all mods, busy PC; runs beside the next row, so do not add them |
@@ -123,6 +155,7 @@ In vanilla the saving (3 to 5 MB) is about what loading the mixins costs.
 | `worldgen.surface_rules` | 10.3 to 10.5 ms | 7.8 ms | surface of an Overworld chunk; Nether 14.4 to 17.1 ms, 9.8 ms |
 | `worldgen.biome_search` | 15.1 to 23.8 us | 8.9 to 11.1 us | per search |
 | `worldgen.block_writes` | 23.2 to 25.7 ms | 29.5 ms | filling an Overworld chunk with only this switch on: **no gain** seen |
+| `worldgen.chunk_lookup` | 39.7 and 40.6 ms | 40.6 and 39.9 ms | per new Overworld chunk, build PC: **no gain** seen, also none in the Nether and the End |
 | the three `startup` switches together | 549 to 551 MB | 529 to 530 MB | client heap, all mods |
 
 The rows from `logic.path_types` to `logic.explosions` are the range of four short runs each way (`ANVIL_QUICK=1 python bench/server.py run vanilla on`).
@@ -149,7 +182,7 @@ Not built, because the game already does it: the glyphs of 200 name tags use one
 
 ## Same behavior
 
-- Self test, 43 checks, no failures, alone and with all 38 mods: 475,586 state changes, 1224 entity and 13,648 block collision searches, 300 point of interest searches,
+- Self test, 46 checks, no failures, alone and with all 38 mods: 475,586 state changes, 1224 entity and 13,648 block collision searches, 300 point of interest searches,
   5532 scheduled ticks in order, 400 packets byte for byte, seven ways to wake a hopper, points of interest read back from disk.
 - Mobs and explosions: 38,736 path types, 20,000 looks, 400 target searches, 64,459 behavior steps in order, 277,716 exploded blocks in order, 4000 exposures, 2287 pushes: 0 wrong.
 - Movement: 200,000 full blocks asked every question a collision, a look or a join can ask; 60,000 ways through air; 140,000 heads in and around eleven kinds of blocks: 0 wrong.
@@ -157,11 +190,14 @@ Not built, because the game already does it: the glyphs of 200 name tags use one
 - Covered or not: 9600 boxes behind walls with holes and loose blocks. 8588 counted as covered, and none of 300 lines into each of them got through, with the eye moved as far as view bobbing moves it.
 - Light: 360 rounds of changes in three made-up worlds and the loaded level, 1,197,092 steps: every light value, every section reported to players and every step count the same as the game's own engine.
 - World generation: 963 hashes of terrain, biomes, heights, features and caves in three dimensions are the same with Anvil off and on, in vanilla and with all 38 mods, and with a surface rule Anvil does not know. Features are made one chunk at a time for this, because the game itself is not repeatable when neighbors race.
-- `bench/world.sh`: Anvil on equals off, and off equals off. A chain of TNT is part of it, and every light value is in the comparison.
+- `bench/world.sh`: Anvil on equals off, and off equals off. A chain of TNT is part of it, and every light value is in the comparison. So are wires that switch, and place, speed and age of 886 items and 200 orbs while the ground under them goes, moves and fills with water.
+- Wires: 20,925 among 901 kinds of power source, other mods' too. Things that lie still: 15,454 remembered answers next to a new search. Who is shown: 694,400 questions with one player all over the map. 0 wrong.
+- In the game, all mods: places of 4500 meshes and 10,164 finished answers against the game's tables, 40,000 blended biome colors (252 different ones): 0 wrong.
 - Pictures (a pixel counts when it differs by more than 8 of 255), vanilla: behind a wall, wall with holes, from the side, no wall, inventory, and a view of snouts, a horse's nose, a marker armor stand and see-through text that reach past a wall: 0 of 921,600 pixels differ. Name tags and signs: 61 to 101 pixels, against 84 between two runs with Anvil off (a mob that moves).
 - Pictures, all mods: the same five views: 0 of 921,600 pixels differ. Name tags and signs vary at letter edges from run to run: 418 to 3591 pixels off against on, 1434 off against off. The view of what reaches past a wall: 6 pixels, at the letters.
 - One pixel in the view without a wall differs now and then. It is not Anvil: it also changes between two runs with Anvil off.
 - All mods, the latest runs: 0 pixels in four views. In the inventory two starter books can be in swapped slots: each mod gives its book in the order the mods started, which differs from run to run.
+- Pictures with Opal Shaders and all 51 switches: 0 of 921,600 pixels against two of three runs; the odd one, 674 pixels at the horizon, was made with Anvil off.
 - Pictures with Opal Shaders and our own shadow pack: shadows of mobs and chests behind walls are the same with Anvil off and on, 0 of 921,600 pixels in five of six runs. The first run, with Anvil off, differs from all others by 5066 pixels at the horizon. Run again with the vertex switches: 0 pixels. With the pack off: 0 pixels, and the mobs are hidden.
 - Startup work, all mods, compared with the game's own: 713,972 shape caches, 8224 needed models, the grouping and parts of 511,245 multipart states: 0 wrong. The pictures are the same after a resource reload.
 - Particle corners: at most 0.000004 blocks from where JOML puts them.
@@ -169,7 +205,7 @@ Not built, because the game already does it: the glyphs of 200 name tags use one
 ## Not measured
 
 - A moving camera. A hidden mob is checked again after 50 to 81 ms, so one that comes around a corner can appear a few frames late.
-- Large worlds, many players, and long play.
+- Large worlds and long play.
 - Mods of other authors.
 
 ## Found by review

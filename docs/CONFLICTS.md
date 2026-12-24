@@ -16,6 +16,9 @@ Risk: **low** = adds a field or a check. **Medium** = replaces the result of a m
 | `logic.cube_shapes` | `VoxelShape.move` for `Shapes.block()` | result replaced | Medium | A mod that expects a moved full block to be an `ArrayVoxelShape`, or a mixin on `VoxelShape.collide` that should see full blocks |
 | `logic.block_effects` | `Entity.checkInsideBlocks` (the inner one), `Entity$Movement`, `InsideBlockEffectApplier$StepBasedCollector.flushStep` | body skipped in air | Medium | A mod that uses a mixin to give air an effect in `entityInside`, or that counts visited blocks |
 | `logic.wall_check` | `Entity.isInWall` | body skipped | Medium | A mixin on the lambda inside `isInWall`. One on the end of the method can be skipped too. An override still works |
+| `logic.entity_tracking` | `ChunkMap$TrackedEntity.updatePlayer`, `getEffectiveRange` | early return, call wrapped | Medium | A mod that wants to show a mob from further away than its range: a mixin inside `updatePlayer` is skipped for mobs nobody sees yet; one on `getEffectiveRange` still works |
+| `logic.redstone_wire` | `DefaultRedstoneWireEvaluator.calculateTargetStrength` | body skipped | Medium | Mods that replace the wire logic (Alternate Current-like): turn one off. Blocks of other mods are asked as always; a wire block or evaluator of another class keeps the game's way |
+| `logic.resting_items`, `logic.resting_orbs` | `Entity.collectColliders`, `checkSupportingBlock`, `ItemEntity.tick`, `ExperienceOrb.tick`, `LevelChunkSection.setBlockState`, `read` | calls wrapped, counter added | Medium | A mod that writes blocks straight into a section's container, or a block whose collision changes without a block change and that does not say so (`dynamicShape`). Blocks with their own collision method are never remembered |
 | `logic.poi_search` | `PoiManager.getInChunk/getInSquare`, `SectionStorage.getOrCreate/unpackChunk` | result replaced | Medium | A mod that puts sections into the storage map directly |
 | `logic.hopper_sleep` | `HopperBlockEntity.pushItemsTick/setItem/removeItem`, `AbstractFurnaceBlockEntity.setItem`, `LevelChunk.setBlockState/setBlockEntity/removeBlockEntity/setLoaded`, `Level.blockEntityChanged`, `EntitySection.add/remove`, `EntitySectionStorage`, `LevelEntityGetterAdapter` | call wrapped | Medium | A mod that changes a vanilla container's items without calling `setChanged`. Such a change is not saved with the chunk either |
 | `logic.scheduled_ticks` | `LevelTicks.sortContainersToTick/addContainer/updateContainerScheduling` | body replaced | High | Another tick scheduler mod |
@@ -38,6 +41,8 @@ Risk: **low** = adds a field or a check. **Medium** = replaces the result of a m
 | `culling.terrain_light` | `BlockModelLighter$Cache` | body skipped | Medium | A mod that replaces the cache, or light that changes while one section is being built |
 | `culling.visibility_graph` | `VisGraph.resolve` | body skipped | Low | A mod with its own cave culling |
 | `culling.quad_sorting` | `VertexSorting.byDistance`, `MeshData$SortState.buildSortedIndexBuffer` | body replaced | Medium | A mod that writes its own index layout there |
+| `culling.terrain_draws` | `UberGpuBuffer`, `CompiledSectionMesh`, `LevelRenderer.prepareChunkRenders` | table calls redirected, calls wrapped | Medium | Renderer mods that replace terrain drawing; another redirect of the same table calls |
+| `culling.biome_colors` | `ClientLevel.calculateBlockTint` | call wrapped | Low | A mod that changes biomes on the client without the game's own reload of the chunk |
 | `network.compression` | `CompressionEncoder.encode/allocateBuffer`, `CompressionDecoder.decode` | body skipped for normal packets | Medium | A mod that replaces the encoder; both cannot apply |
 | `network.poi_saving` | `SectionStorage.writeChunk` | body skipped for `PoiManager` | Medium | A mod that stores extra data in the point of interest file from that method |
 | `startup.model_dependencies` | `ModelManager.discoverModelDependencies` | repeated calls skipped | Low | A model that names other models each time it is asked |
@@ -50,6 +55,7 @@ Risk: **low** = adds a field or a check. **Medium** = replaces the result of a m
 | `worldgen.surface_rules` | `SurfaceSystem.buildSurface`, `SurfaceRules$Context`, the vanilla rules and conditions, `BiomeManager` | body skipped | High | A mixin on one vanilla surface rule or condition. Rules and conditions of other mods are kept in the tree and asked as before |
 | `worldgen.biome_search` | `Climate$RTree` nodes | body replaced | Medium | A mod that replaces the biome search (TerraBlender-like) |
 | `worldgen.block_writes` | `ProtoChunk.setBlockState`, `FluidState.isEmpty` | height map part skipped, body replaced | Medium | A mixin on the end of `ProtoChunk.setBlockState`; a fluid whose emptiness changes |
+| `worldgen.chunk_lookup` | `WorldGenRegion.getChunk` | early return | Low | A mixin on the start of `getChunk` that hands out other chunks |
 
 ## By kind of mod
 
@@ -60,5 +66,5 @@ Risk: **low** = adds a field or a check. **Medium** = replaces the result of a m
   Opal Shaders 1.1.0 is tested with a small pack of our own (`bench/shaderpack`), not with the well-known packs. Iris and its ports are asked through Iris's public API and OptiFine through `net.optifine.Config.isShaders`; neither has been run, and the OptiFine name is not confirmed.
   If a class is there but does not answer, a pack counts as on. A shader mod that is none of these is not noticed: turn off `culling.entities` and `culling.block_entities` for it.
 - **World generation mods:** data packs and new biomes, surface rules and density functions work; what Anvil does not know is asked the game's way. The terrain of all 38 ItMeCasey mods together is the same with Anvil off and on.
-- **Renderer mods that replace terrain drawing:** not tested. They do the work of the `culling.vertex_writing`, `terrain_*`, `visibility_graph` and `quad_sorting` switches themselves; turn those off.
+- **Renderer mods that replace terrain drawing:** not tested. They do the work of the `culling.vertex_writing`, `terrain_*`, `biome_colors`, `visibility_graph` and `quad_sorting` switches themselves; turn those off.
 - **FerriteCore, ModernFix, Lithium ports:** overlap with `memory.*` and `logic.*`. Run one, or turn off the overlapping switches.

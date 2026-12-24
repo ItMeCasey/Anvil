@@ -45,6 +45,113 @@ final class Scene {
         }
     }
 
+    /** Clocks, wires, lamps, pistons and comparators. */
+    static void redstone(MinecraftServer server) {
+        for (int i = 0; i < 6; i++) { // floors of lamps under wire
+            int x = i * 20;
+            run(server, "fill " + x + " -61 0 " + (x + 14) + " -61 14 minecraft:redstone_lamp", "fill " + x + " -60 0 " + (x + 14) + " -60 14 minecraft:redstone_wire");
+        }
+        for (int i = 0; i < 48; i++) { // a line with a repeater and a row of pistons that push stone
+            int z = 24 + i * 2;
+            run(server, "fill 0 -61 " + z + " 24 -61 " + z + " minecraft:stone", "fill 1 -60 " + z + " 24 -60 " + z + " minecraft:redstone_wire",
+                    "setblock 12 -60 " + z + " minecraft:repeater[facing=west]");
+            for (int x = 3; x < 24; x += 4) {
+                if (x != 11) {
+                    run(server, "setblock " + x + " -60 " + (z + 1) + " minecraft:sticky_piston[facing=up]", "setblock " + x + " -59 " + (z + 1) + " minecraft:stone");
+                }
+            }
+        }
+        for (int i = 0; i < 128; i++) { // two hoppers that hand an item back and forth, watched by a comparator
+            int x = 40 + i % 16 * 5;
+            int z = 24 + i / 16 * 5;
+            run(server, "setblock " + x + " -60 " + z + " minecraft:hopper[facing=east]", "setblock " + (x + 1) + " -60 " + z + " minecraft:hopper[facing=west]",
+                    "setblock " + x + " -60 " + (z + 1) + " minecraft:comparator[facing=north]", "fill " + x + " -60 " + (z + 2) + " " + x + " -60 " + (z + 3) + " minecraft:redstone_wire",
+                    "item replace block " + x + " -60 " + z + " container.0 with minecraft:cobblestone 5");
+        }
+    }
+
+    /** The clock of the wires: a third of the lines and floors change every other tick. */
+    static void pulse(MinecraftServer server, int tick) {
+        if (tick % 4 != 0) {
+            return;
+        }
+        var level = server.overworld();
+        for (int i = tick / 4 % 3; i < 54; i += 3) {
+            var at = i < 6 ? new net.minecraft.core.BlockPos(i * 20 - 1, -60, 7) : new net.minecraft.core.BlockPos(0, -60, 24 + (i - 6) * 2);
+            boolean on = level.getBlockState(at).is(net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK);
+            level.setBlockAndUpdate(at, (on ? net.minecraft.world.level.block.Blocks.AIR : net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK).defaultBlockState());
+        }
+    }
+
+    /** 1500 dropped items, in heaps and in running water, and 500 experience orbs. */
+    static void drops(MinecraftServer server) {
+        String[] items = {"rotten_flesh", "bone", "arrow", "string", "gunpowder", "iron_ingot", "oak_log", "wheat", "carrot", "potato", "leather", "feather", "beef", "porkchop", "egg", "sugar"};
+        run(server, "fill -60 -61 0 -20 -61 60 minecraft:smooth_stone");
+        for (int lane = 0; lane < 8; lane++) { // streams of eight blocks that end in a hollow
+            int z = 64 + lane * 3;
+            run(server, "fill -60 -60 " + (z - 1) + " -50 -59 " + (z + 1) + " minecraft:stone", "fill -59 -59 " + z + " -51 -59 " + z + " minecraft:air", "setblock -59 -59 " + z + " minecraft:water");
+        }
+        for (int i = 0; i < 1500; i++) {
+            boolean stream = i % 3 == 0;
+            double x = stream ? -58.5 + i / 3 % 7 : -58 + i % 10 * 4 + i % 7 * 0.1;
+            double z = stream ? 64.5 + i / 21 % 8 * 3 : 2 + i / 10 % 14 * 4 + i % 5 * 0.1;
+            // Half are full stacks, which never merge, and half are parts that do.
+            run(server, "summon minecraft:item " + x + (stream ? " -58.5 " : " -59.5 ") + z + " {Item:{id:\"minecraft:" + items[(i / 7 + i) % 16] + "\",count:" + (i % 2 == 0 ? 16 : 7)
+                    + ",components:{\"minecraft:max_stack_size\":16}},Age:-32768s,PickupDelay:32767s}");
+        }
+        for (int i = 0; i < 500; i++) {
+            run(server, "summon minecraft:experience_orb " + (-58 + i % 25 * 1.5) + " -59.5 " + (2 + i / 25 * 2.8) + " {Value:" + (1 + i) + "s}");
+        }
+    }
+
+    /** Wires over lamps, and items and orbs on every kind of ground, for the comparison of two worlds. */
+    static void loose(MinecraftServer server) {
+        run(server, "fill 44 -61 12 56 -61 24 minecraft:redstone_lamp", "fill 44 -60 12 56 -60 24 minecraft:redstone_wire", "fill 60 -61 12 100 -61 26 minecraft:stone");
+        for (int z = 13; z <= 25; z += 3) {
+            run(server, "fill 60 -60 " + z + " 100 -60 " + z + " minecraft:redstone_wire", "setblock 72 -60 " + z + " minecraft:repeater[facing=west]", "setblock 80 -60 " + z + " minecraft:stone",
+                    "setblock 81 -60 " + z + " minecraft:redstone_wire", "setblock 80 -59 " + z + " minecraft:redstone_wire", "setblock 76 -60 " + (z + 1) + " minecraft:sticky_piston[facing=up]",
+                    "setblock 76 -59 " + (z + 1) + " minecraft:slime_block", "setblock 90 -60 " + (z + 1) + " minecraft:redstone_torch");
+        }
+        String[] ground = {"smooth_stone", "ice", "smooth_stone_slab", "soul_sand", "slime_block", "honey_block", "powder_snow", "oak_trapdoor", "scaffolding", "hopper", "mud"};
+        for (int i = 0; i < ground.length; i++) {
+            run(server, "fill " + (44 + i * 4) + " -61 32 " + (47 + i * 4) + " -61 58 minecraft:stone", "fill " + (44 + i * 4) + " -60 32 " + (47 + i * 4) + " -60 58 minecraft:" + ground[i]);
+        }
+        run(server, "fill 44 -59 54 88 -58 58 minecraft:stone", "fill 45 -59 56 87 -58 56 minecraft:air", "setblock 45 -59 56 minecraft:water", "setblock 87 -59 56 minecraft:lava");
+    }
+
+    private static void drop(MinecraftServer server, int from) {
+        String[] items = {"stick", "bone", "netherite_ingot", "string"};
+        for (int i = from; i < from + 88; i++) {
+            String at = " " + (44.3 + i * 7 % 44) + " " + (-58.0 + i % 3) + " " + (32.4 + i * 5 % 21 + i % 4 * 0.1) + " ";
+            String motion = "Motion:[" + (i % 5 - 2) * 0.05 + "d,0.1d," + (i % 7 - 3) * 0.04 + "d]";
+            run(server, "summon minecraft:item" + at + "{Item:{id:\"minecraft:" + items[i / 3 % 4] + "\",count:" + (1 + i % 9) + "}," + motion + "}", "summon minecraft:experience_orb" + at + "{Value:" + (1 + i % 40) + "s," + motion + "}");
+        }
+        for (int i = 0; i < 12; i++) {
+            run(server, "summon minecraft:item " + (47.5 + i * 3) + " -57.5 56.5 {Item:{id:\"minecraft:" + items[i % 4] + "\",count:5}}", "summon minecraft:experience_orb " + (48.5 + i * 3) + " -57.5 56.5 {Value:7s}");
+        }
+    }
+
+    /** The ground of things that lie still goes, comes back, moves and fills. */
+    static void looseStep(MinecraftServer server, int tick) {
+        if (tick % 6 == 0 && tick < 700) {
+            var level = server.overworld();
+            var at = tick / 6 % 6 == 5 ? new net.minecraft.core.BlockPos(43, -60, 18) : new net.minecraft.core.BlockPos(59, -60, 13 + tick / 6 % 6 * 3);
+            boolean on = level.getBlockState(at).is(net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK);
+            level.setBlockAndUpdate(at, (on ? net.minecraft.world.level.block.Blocks.AIR : net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK).defaultBlockState());
+        }
+        switch (tick) {
+            case 10, 420 -> drop(server, tick);
+            case 160 -> run(server, "fill 44 -60 36 88 -60 38 minecraft:air");
+            case 220 -> run(server, "fill 44 -60 36 88 -60 37 minecraft:stone", "fill 50 -59 44 70 -59 46 minecraft:stone_slab");
+            case 280 -> run(server, "fill 44 -60 48 88 -60 48 minecraft:oak_trapdoor[open=true]", "fill 60 -59 40 62 -59 42 minecraft:water");
+            case 340 -> run(server, "fill 44 -60 48 88 -60 48 minecraft:oak_trapdoor[open=false]", "fill 60 -59 40 62 -59 42 minecraft:air", "fill 50 -59 44 70 -59 46 minecraft:air");
+            case 520 -> run(server, "clone 44 -61 32 88 -60 34 44 -61 40");
+            case 640 -> run(server, "fill 44 -61 32 88 -60 52 minecraft:air");
+            default -> {
+            }
+        }
+    }
+
     /** Machines only, no mobs, so two runs with the same seed must end the same. */
     static void machines(MinecraftServer server) {
         run(server,
