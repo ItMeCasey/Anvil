@@ -81,7 +81,7 @@ public abstract class HopperBlockEntityMixin extends BlockEntity {
 
     @Unique
     private void anvil$ownItemsChanged() {
-        if (this.level != null && !this.level.isClientSide() && this.level.hasChunkAt(this.worldPosition)) {
+        if (this.level != null && !this.level.isClientSide() && this.level.isLoaded(this.worldPosition)) {
             ((HopperSleep.Columns) this.level.getChunkAt(this.worldPosition)).anvil$changed(this.worldPosition.getX(), this.worldPosition.getZ());
         }
     }

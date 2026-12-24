@@ -13,6 +13,9 @@
     "env": {
       "MOD_SELFTEST": "1"
     },
+    "before": [
+      "rm -f run/config/anvil.properties"
+    ],
     "timeout": 600
   }
 }
