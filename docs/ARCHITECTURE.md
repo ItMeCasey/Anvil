@@ -7,9 +7,9 @@ common/                      plain Java, no Minecraft or Forge import
   config/Switches            the list of switches, config/anvil.properties
 forge-26.1.2/                everything that depends on one Minecraft version and loader
   config/MixinPlugin         applies a mixin only when its switch is on
-  memory/ logic/ culling/    helpers and the interfaces the mixins add to game classes
+  memory/ logic/ culling/ startup/   helpers and the interfaces the mixins add to game classes
   mixin/<module>/<switch>/   the mixins; the package names the switch
-  resources/anvil.<module>.mixins.json   one per module: memory, logic, culling, network
+  resources/anvil.<module>.mixins.json   one per module: memory, logic, culling, network, startup
   src/dev/                   self test and benchmarks, compiled only with -PdevTools, never in the jar
 bench/                       scripts that run and compare
 ```
@@ -22,6 +22,7 @@ bench/                       scripts that run and compare
 | `memory.face_cache` | both | Equal "which faces are sturdy" arrays are one array |
 | `memory.quads` | client | Equal quads and equal quad lists are shared while models bake; the tables are dropped afterwards |
 | `memory.identifiers` | both | Namespaces are shared always, paths while resources load |
+| `memory.unbaked_models` | client | The models as read from the files are dropped once they are baked; Forge keeps them until the next resource load |
 | `logic.entity_lookup` | both | Movement tests only the entities that can block it; small areas look up their sections directly |
 | `logic.block_collision` | both | Each chunk section is read once per search and air is skipped before its shape is looked up |
 | `logic.poi_search` | server | The sections of a chunk that hold points of interest are remembered |
@@ -35,6 +36,9 @@ bench/                       scripts that run and compare
 | `culling.particle_batching` | client | A particle is rotated once instead of four times and written straight to a buffer that is kept |
 | `network.compression` | both | Packets are compressed from one pooled buffer into another without a copy |
 | `network.poi_saving` | server | Points of interest are encoded for saving on a worker thread |
+| `startup.model_dependencies` | client | Each model is asked once which models it needs, not once per block state |
+| `startup.multipart_models` | client | Which parts a state shows is looked up by property value; states that show the same parts share one model |
+| `startup.shape_cache` | both | States with the same shapes share one set of shape facts; the game works these out at startup and at every world open |
 
 ## Hopper sleeping
 

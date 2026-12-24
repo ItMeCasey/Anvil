@@ -10,16 +10,18 @@ Spend: none
 - [x] Architecture, conflict matrix and lean CLAUDE.md (w:1)
 
 ## Optimizations, Forge 26.1.2
-- [x] Memory: state tables, face arrays, quads, identifiers (w:4)
+- [x] Memory: state tables, face arrays, quads, identifiers, unbaked models (w:4)
 - [x] Logic: entity and block collision, points of interest, hoppers, scheduled ticks, random ticks, fluids (w:5)
 - [x] Culling and drawing: entities, block entities, GUI, particles (w:4)
 - [x] Network: packet compression, saving points of interest (w:2)
+- [x] Startup: model dependencies, multipart models, shape caches (w:4)
 
 ## Proof
 - [x] Self test against the unchanged game classes (w:3)
 - [x] Seeded machine world ends the same with Anvil off and on (w:3)
 - [x] Server measurements, vanilla and all mods (w:2)
 - [x] Client measurements and picture comparison, vanilla and all mods (w:3)
+- [ ] Server tick with all mods measured again on a quiet PC (w:1)
 - [ ] Casey has played it and approved it (w:1)
 
 ## Other versions

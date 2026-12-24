@@ -36,7 +36,7 @@ def fetch():
 
 def switches(anvil):
     """config/anvil.properties with everything on, everything off, or only the named switches on."""
-    names = re.findall(r'"((?:memory|logic|culling|network)\.\w+)"', SWITCHES.read_text())
+    names = re.findall(r'"((?:memory|logic|culling|network|startup)\.\w+)"', SWITCHES.read_text())
     wanted = names if anvil == "on" else [] if anvil == "off" else anvil.split(",")
     if set(wanted) - set(names):
         sys.exit(f"unknown switch: {set(wanted) - set(names)}")

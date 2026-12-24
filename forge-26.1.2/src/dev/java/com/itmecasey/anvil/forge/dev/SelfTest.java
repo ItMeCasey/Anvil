@@ -89,6 +89,7 @@ public final class SelfTest {
         ServerLevel level = server.overworld();
         check("server started with " + ModInfo.ID + " loaded", level != null);
         guarded("states", SelfTest::checkStates);
+        guarded("shape caches", () -> check("shape caches equal the game's own", ShapeCheck.shapes()));
         guarded("entity collisions", () -> entityCollisions(level));
         guarded("block collisions", () -> blockCollisions(level));
         guarded("points of interest", () -> pointsOfInterest(level));

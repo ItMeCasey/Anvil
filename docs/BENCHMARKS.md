@@ -13,6 +13,8 @@ between equal runs; the numbers per operation and the paired ones do not. "All m
 | `python bench/server.py run vanilla logic.hopper_sleep` | Only the named switches on |
 | `python bench/histogram.py A B` | Which classes take more or less heap |
 | `python bench/profile.py results/<run>/run.jfr` | Share of the server tick per system |
+| `python bench/startup.py results/<run>/run.jfr` | Where the startup time goes |
+| `ANVIL_CHECK=1 python bench/client.py run allmods on` | Startup work against the game's own, each step timed both ways, and a resource reload |
 
 Self test: `MOD_SELFTEST=1 ./gradlew runServer -PdevTools`. Rules: one PC, one run at a time, off and on in turn.
 
@@ -25,8 +27,10 @@ Self test: `MOD_SELFTEST=1 ./gradlew runServer -PdevTools`. Rules: one PC, one r
 | Server tick, all mods, slowest 1% | 38.3 and 45.4 ms | 37.7 and 48.6 ms |
 | Server heap, vanilla | 216 MB | 219 MB |
 | Server heap, all mods | 505 MB | 410 MB |
-| Client heap, vanilla | 271 to 275 MB | 271 to 275 MB |
-| Client heap, all mods | 664 and 665 MB | 551 and 549 MB |
+| Client heap, vanilla | 270 and 273 MB | 269 and 267 MB |
+| Client heap, all mods | 664 and 665 MB | 488 and 489 MB |
+| Client start to title screen, all mods | 163 and 171 s | 69 and 52 s |
+| Client start to title screen, vanilla | 53 and 39 s | 41 and 36 s |
 | Client frame, all mods, mobs behind a wall | 16.6 and 22.4 ms | 1.4 and 3.2 ms |
 | the same, wall with holes | 16.1 and 21.1 ms | 3.4 and 7.8 ms |
 | the same, from the side | 13.6 and 20.7 ms | 0.9 and 2.2 ms |
@@ -34,6 +38,9 @@ Self test: `MOD_SELFTEST=1 ./gradlew runServer -PdevTools`. Rules: one PC, one r
 | Client frame, all mods, 200 name tags and signs | 26.5 and 35.4 ms | 27.6 and 36.3 ms |
 
 **The tick time with all mods shows no proven gain**: the PC was at 76 to 100% load and the two runs with Anvil on disagree. It needs a quiet PC.
+
+**Start times are from a development client on a busy PC**, so the seconds are rough. An earlier pair was 92 s off and 61 s on. Every all-mods run with Anvil on was faster than every run with it off.
+In vanilla the difference is within what two equal runs differ by.
 
 The server scene is 400 crowded animals and villagers, 2048 hoppers and 1024 furnaces.
 Nearly all of the all-mods memory comes from one block with 479,232 states (`techlights:tech_bar`). A pack without such a block gains a few MB.
@@ -47,6 +54,7 @@ In vanilla the saving (3 to 5 MB) is about what loading the mixins costs.
 | `memory.face_cache` | 713,905 arrays | 309 | -22.8 MB all mods, -1 MB vanilla |
 | `memory.quads` | 490,540 quads | 267,436 | -14.3 MB all mods, -1.6 MB vanilla, client only |
 | `memory.identifiers` | 846,973 strings | 751,061 | about -5 MB all mods, part of it from other switches |
+| `memory.unbaked_models` | 530 MB | 489 MB | client heap, all mods, the other switches on in both |
 | `logic.entity_lookup` | 1853 ns | 68 ns | 27 times faster per entity move |
 | `logic.block_collision` | 2186 ns | 1362 ns | 38% less |
 | `logic.poi_search` | 71 us | 1.4 us | 50 times faster per villager search |
@@ -61,6 +69,10 @@ In vanilla the saving (3 to 5 MB) is about what loading the mixins costs.
 | `culling.gui_batching` | 0.816 and 2.678 ms | 0.817 and 2.644 ms | **no gain**, creative inventory, alternating frames |
 | `network.compression` | 2472 and 60,472 bytes | 600 and 984 bytes | garbage per packet of 2 and 60 KB; **no faster** |
 | `network.poi_saving` | 41.9 to 72.8 us | 17.5 to 19.9 us | server thread time per saved chunk |
+| `startup.model_dependencies` | 49.9 to 64.6 s | 0.09 s | all mods, busy PC; runs beside the next row, so do not add them |
+| `startup.multipart_models` | 22.1 to 36.7 s | 0.7 s | the same; 511,245 states share 24,779 models |
+| `startup.shape_cache` | 4.6 to 4.8 s | 1.6 to 2.0 s | all mods, at startup and at every world open; 713,972 states share 20,966 caches |
+| the three `startup` switches together | 549 to 551 MB | 529 to 530 MB | client heap, all mods |
 
 ## Text in the world
 
@@ -68,11 +80,13 @@ Not built, because the game already does it: the glyphs of 200 name tags use one
 
 ## Same behavior
 
-- Self test, 15 checks, no failures: 475,586 state changes, 1224 entity and 13,648 block collision searches, 300 point of interest searches,
+- Self test, 16 checks, no failures: 475,586 state changes, 1224 entity and 13,648 block collision searches, 300 point of interest searches,
   5532 scheduled ticks in order, 400 packets byte for byte, seven ways to wake a hopper, points of interest read back from disk.
 - `bench/world.sh`: Anvil on equals off, and off equals off.
 - Pictures, vanilla: behind a wall, wall with holes, from the side, no wall, inventory: 0 of 921,600 pixels differ. Name tags and signs: 61 pixels, against 84 between two runs with Anvil off.
 - Pictures, all mods: the same five views: 0 of 921,600 pixels differ. Name tags and signs vary at letter edges from run to run: 1595 and 418 pixels off against on, 1434 off against off.
+- Later runs with the `startup` switches, all mods: one pixel of 921,600 differs in the view without a wall, the same pixel each time; cause not found.
+- Startup work, all mods, compared with the game's own: 713,972 shape caches, 8224 needed models, the grouping and parts of 511,245 multipart states: 0 wrong. The pictures are the same after a resource reload.
 - Particle corners: at most 0.000004 blocks from where JOML puts them.
 
 ## Not measured
@@ -83,6 +97,6 @@ Not built, because the game already does it: the glyphs of 200 name tags use one
 
 ## Seen while measuring, not caused by Anvil
 
-One all-mods client run with Anvil off was disconnected while joining: a null pointer in Forge's `ChannelListManager.updateFrom`. The mods' channel names
+Two all-mods client runs, one with Anvil off and one with it on, were disconnected while joining: a null pointer in Forge's `ChannelListManager.updateFrom`. The mods' channel names
 take 1086 bytes, over Forge's `general.channelListLimit` of 1024. Forge normally raises the limit to what is registered; its counter is not safe when mods
-register in parallel, which is the likely reason that it happens only now and then. A higher `channelListLimit` in Forge's common config avoids it.
+register in parallel, which is the likely reason that it happens only now and then. A higher `channelListLimit` in Forge's common config avoids it; `bench/client.py` sets one.

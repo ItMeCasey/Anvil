@@ -79,6 +79,9 @@ public final class ClientBench {
             System.out.println("BENCH client_heap_mb=" + ManagementFactory.getMemoryMXBean().getHeapMemoryUsage().getUsed() / 1048576);
             quads();
             particleCorners();
+            if (System.getenv("ANVIL_CHECK") != null) { // Repeats the slow way, so never in a timed run.
+                StartupCheck.client();
+            }
         }
         if (game.player == null || game.getSingleplayerServer() == null) {
             if (loaded && game.screen != null && ++asked % 40 == 0) {

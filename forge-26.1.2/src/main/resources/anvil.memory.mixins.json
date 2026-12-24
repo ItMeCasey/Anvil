@@ -13,7 +13,9 @@
   ],
   "client": [
     "quads.ModelBakeryMixin",
-    "quads.QuadBuilderMixin"
+    "quads.QuadBuilderMixin",
+    "unbaked_models.ModelBakeryMixin",
+    "unbaked_models.ModelManagerMixin"
   ],
   "injectors": {
     "defaultRequire": 1

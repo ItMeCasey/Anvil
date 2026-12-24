@@ -10,6 +10,7 @@ Risk: **low** = adds a field or a check. **Medium** = replaces the result of a m
 | `memory.face_cache` | `BlockBehaviour$BlockStateBase$Cache` constructor | array swapped | Low | A mod that writes into `faceSturdy` would change it for other blocks |
 | `memory.quads` | `QuadCollection$Builder`, `ModelBakery.bakeModels` | argument and result swapped | Low | A model mod that tells two equal quads apart by reference |
 | `memory.identifiers` | `Identifier` constructor, `SimpleReloadInstance.startTasks` | strings swapped | Low | None known |
+| `memory.unbaked_models` | `ModelManager.apply`, `ModelBakery` (three fields, `bakeModels`) | fields cleared after the last model event | Medium | A mod that bakes again with the same bakery later. It stops with an error that names this switch |
 | `logic.entity_lookup` | `Level.getEntityCollisions` (added over the interface default), `EntitySectionStorage.forEachAccessibleNonEmptySection`, `EntitySection.add/remove`, `LevelEntityGetterAdapter` | result replaced | Medium | A mod that uses a mixin to make `Entity.canBeCollidedWith` itself return true. Overriding it in a mod's own entity class is fine and is detected |
 | `logic.block_collision` | `BlockCollisions.computeNext` | body replaced | High | Another collision mod (Lithium-like). Plain chunks are read by section, so a mixin into `LevelChunk.getBlockState` is not seen here |
 | `logic.poi_search` | `PoiManager.getInChunk/getInSquare`, `SectionStorage.getOrCreate/unpackChunk` | result replaced | Medium | A mod that puts sections into the storage map directly |
@@ -23,6 +24,9 @@ Risk: **low** = adds a field or a check. **Medium** = replaces the result of a m
 | `culling.particle_batching` | `QuadParticleRenderState.prepare/renderRotatedQuad`, `BufferBuilder` accessors | body skipped for the vanilla format | Medium | A shader mod that changes the particle vertex format is detected and left alone |
 | `network.compression` | `CompressionEncoder.encode/allocateBuffer`, `CompressionDecoder.decode` | body skipped for normal packets | Medium | A mod that replaces the encoder; both cannot apply |
 | `network.poi_saving` | `SectionStorage.writeChunk` | body skipped for `PoiManager` | Medium | A mod that stores extra data in the point of interest file from that method |
+| `startup.model_dependencies` | `ModelManager.discoverModelDependencies` | repeated calls skipped | Low | A model that names other models each time it is asked |
+| `startup.multipart_models` | `MultiPartModel$Unbaked`, `KeyValueCondition`, multipart `Selector`, `StateHolder` accessor | result replaced | Medium | A mod that tells the multipart models of two states apart by reference. Conditions of other types are asked as before |
+| `startup.shape_cache` | `BlockStateBase.initCache`, `BlockBehaviour` accessor | result shared | Medium | A mod that writes into one state's shape cache would change it for states with the same shapes |
 
 ## By kind of mod
 

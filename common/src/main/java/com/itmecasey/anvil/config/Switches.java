@@ -13,11 +13,12 @@ import java.util.TreeMap;
 /** One switch per optimization, in config/anvil.properties. Read before any game class loads, so it uses plain Java only. */
 public final class Switches {
     public static final List<String> ALL = List.of(
-            "memory.state_tables", "memory.face_cache", "memory.quads", "memory.identifiers",
+            "memory.state_tables", "memory.face_cache", "memory.quads", "memory.identifiers", "memory.unbaked_models",
             "logic.entity_lookup", "logic.block_collision", "logic.poi_search", "logic.hopper_sleep",
             "logic.scheduled_ticks", "logic.random_ticks", "logic.fluid_spread",
             "culling.entities", "culling.block_entities", "culling.gui_batching", "culling.particle_batching",
-            "network.compression", "network.poi_saving");
+            "network.compression", "network.poi_saving",
+            "startup.model_dependencies", "startup.multipart_models", "startup.shape_cache");
 
     private final Map<String, Boolean> values = new TreeMap<>();
 

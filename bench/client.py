@@ -39,6 +39,8 @@ def run(profile, anvil):
             shutil.copy(jar, game / "mods")
     (game / "config").mkdir(exist_ok=True)
     (game / "config" / "anvil.properties").write_text(switches(anvil))
+    # The studio's mods together go over Forge's limit for channel names; Forge then sometimes refuses the login (see BENCHMARKS.md).
+    (game / "config" / "forge-common.toml").write_text("[general]\n\tchannelListLimit = 65536\n")
     (game / "options.txt").write_text("\n".join(OPTIONS) + "\n")
     # ForgeGradle refuses to work offline when its version list is old; this refreshes it.
     subprocess.run([BASH, (Path.home() / ".claude/tools/gradle-slot.sh").as_posix(), "./gradlew", "help", "--no-daemon", "-q"], cwd=MODULE, stdin=subprocess.DEVNULL, check=True)
@@ -52,12 +54,16 @@ def run(profile, anvil):
     env = {**os.environ, "ANVIL_BENCH": "1", "ANVIL_BENCH_OUT": out.as_posix(), "ANVIL_RUN_DIR": FOLDER}
     subprocess.run(launcher + ["-Run", "-Desktop", DESKTOP, "-WorkDir", str(MODULE), "-RunDir", str(game), "-Command", command], env=env, check=True)
     text = ""
-    deadline = time.time() + 400
+    deadline = time.time() + (800 if os.environ.get("ANVIL_CHECK") else 400)  # The checks repeat the slow way.
     ends = ("BENCH DONE", "BUILD FAILED", "Crash report saved", "BUILD SUCCESSFUL")
     while time.time() < deadline and not any(end in text for end in ends):
         time.sleep(2)
         text = log.read_text(encoding="utf-8", errors="replace")
-    time.sleep(3)
+    for _ in range(40):  # the recording is written while the game closes
+        time.sleep(1)
+        if (out / "run.jfr").exists() and (out / "run.jfr").stat().st_size:
+            break
+    time.sleep(2)
     subprocess.run(launcher + ["-Kill", "-Desktop", DESKTOP, "-WorkDir", str(MODULE)], capture_output=True)
     # A game that failed while starting can stay behind; only this run's game has this recording path.
     subprocess.run(["powershell", "-NoProfile", "-Command", "Get-CimInstance Win32_Process -Filter \"Name='java.exe'\" | Where-Object { $_.CommandLine -like '*"
