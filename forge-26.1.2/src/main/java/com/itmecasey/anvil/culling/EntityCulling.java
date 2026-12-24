@@ -8,6 +8,10 @@ import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Leashable;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.monster.Phantom;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 
@@ -28,7 +32,7 @@ public final class EntityCulling {
         Minecraft game = Minecraft.getInstance();
         // Name tags, outlines and leashes show through or beyond blocks.
         if (entity instanceof Player || entity.hasCustomName() || entity == game.getCameraEntity()
-                || entity instanceof Leashable leashable && leashable.isLeashed() || seenThroughBlocks(entity) || game.shouldEntityAppearGlowing(entity)) {
+                || entity instanceof Leashable leashable && leashable.isLeashed() || seenThroughBlocks(entity) || largerThanItsBox(entity) || game.shouldEntityAppearGlowing(entity)) {
             return false;
         }
         EntityRenderer<?, ?> renderer = game.getEntityRenderDispatcher().getRenderer(entity);
@@ -41,6 +45,11 @@ public final class EntityCulling {
     private static AABB reach(AABB box) {
         double side = 0.25 + 0.25 * Math.max(box.maxX - box.minX, box.maxZ - box.minZ);
         return new AABB(box.minX - side, box.minY, box.minZ - side, box.maxX + side, box.maxY + 0.25, box.maxZ + side);
+    }
+
+    /** Lying down, falling over and markers: the hitbox shrinks or stands still, the model does not. A phantom's wings outgrow every margin. */
+    private static boolean largerThanItsBox(Entity entity) {
+        return entity instanceof LivingEntity living && (living.deathTime > 0 || living.hasPose(Pose.SLEEPING) || living instanceof Phantom) || entity instanceof ArmorStand stand && stand.isMarker();
     }
 
     private static boolean seenThroughBlocks(Entity entity) {

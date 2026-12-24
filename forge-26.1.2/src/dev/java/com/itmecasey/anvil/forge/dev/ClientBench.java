@@ -81,6 +81,7 @@ public final class ClientBench {
         server("tp @a 1000.0 -57 984.5 180 0", "fill 996 -60 973 1003 -57 973 minecraft:stone", "fill 994 -56 973 999 -52 973 minecraft:stone",
                 "setblock 996 -59 972 minecraft:dragon_head[rotation=12]", "setblock 1003 -59 972 minecraft:dragon_head[rotation=4]",
                 "summon minecraft:horse 998.7 -56 971.5 {NoAI:1b,NoGravity:1b,Silent:1b,PersistenceRequired:1b,Tags:[edges],Rotation:[-90f,0f]}",
+                "summon minecraft:armor_stand 1002.0 -57.6 971.8 {Marker:1b,NoGravity:1b,Tags:[edges]}",
                 "summon minecraft:text_display 1000.0 -58.5 971.8 {Tags:[edges],see_through:1b,width:1f,height:1f,text:\"Seen through\"}",
                 "tick step 5"); // A text display shows nothing before its first tick.
     }

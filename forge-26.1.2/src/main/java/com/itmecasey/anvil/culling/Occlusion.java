@@ -1,5 +1,6 @@
 package com.itmecasey.anvil.culling;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -22,6 +23,8 @@ public final class Occlusion {
     /** Patches are cut in four down to this size. */
     private static final double SMALLEST = 0.3;
     private static final double MAX_SIZE = 6;
+    /** View bobbing draws the picture from up to a tenth of a block beside the camera. */
+    private static final double BOBBING = 0.11;
     /** Callers grow the box by this much on every side. */
     public static final double MARGIN = 0.5;
     /** The patch being looked at, low and high ends per axis, and the camera. */
@@ -35,6 +38,8 @@ public final class Occlusion {
 
     private static Level level;
     private static Vec3 camera = Vec3.ZERO;
+    /** The eye can be this far from the camera, along each axis. */
+    private static double sway;
     private static long now;
     private static long budget;
     /** Only answers that ran out before this time are renewed, so nobody gets a second turn while others still wait. */
@@ -71,6 +76,7 @@ public final class Occlusion {
         }
         waiting = false;
         coverAxis = -1;
+        sway = Minecraft.getInstance().options.bobView().get() ? BOBBING : 0;
         EYE[0] = camera.x;
         EYE[1] = camera.y;
         EYE[2] = camera.z;
@@ -121,27 +127,31 @@ public final class Occlusion {
         double sizeY = box.maxY - box.minY;
         double sizeZ = box.maxZ - box.minZ;
         // Also false for boxes that are infinite or not a number.
-        if (!(sizeX > 0 && sizeX <= MAX_SIZE && sizeY > 0 && sizeY <= MAX_SIZE && sizeZ > 0 && sizeZ <= MAX_SIZE) || box.contains(camera)) {
+        if (!(sizeX > 0 && sizeX <= MAX_SIZE && sizeY > 0 && sizeY <= MAX_SIZE && sizeZ > 0 && sizeZ <= MAX_SIZE)) {
             return false;
         }
+        boolean outside = false;
         for (int axis = 0; axis < 3; axis++) {
             double low = axis == 0 ? box.minX : axis == 1 ? box.minY : box.minZ;
             double high = axis == 0 ? box.maxX : axis == 1 ? box.maxY : box.maxZ;
-            if (EYE[axis] >= low && EYE[axis] <= high) {
-                continue; // The camera looks along these two sides; whatever it sees comes in through the others.
-            }
-            LOW[0] = box.minX;
-            LOW[1] = box.minY;
-            LOW[2] = box.minZ;
-            HIGH[0] = box.maxX;
-            HIGH[1] = box.maxY;
-            HIGH[2] = box.maxZ;
-            LOW[axis] = HIGH[axis] = EYE[axis] < low ? low : high;
-            if (!patchCovered((axis + 1) % 3, (axis + 2) % 3)) {
+            outside |= EYE[axis] + sway < low || EYE[axis] - sway > high;
+            // A side the eye cannot be in front of lets nothing in that does not come through another one.
+            if (EYE[axis] - sway < low && !sideCovered(box, axis, low) || EYE[axis] + sway > high && !sideCovered(box, axis, high)) {
                 return false;
             }
         }
-        return true;
+        return outside; // From inside the box it can always be seen.
+    }
+
+    private static boolean sideCovered(AABB box, int axis, double side) {
+        LOW[0] = box.minX;
+        LOW[1] = box.minY;
+        LOW[2] = box.minZ;
+        HIGH[0] = box.maxX;
+        HIGH[1] = box.maxY;
+        HIGH[2] = box.maxZ;
+        LOW[axis] = HIGH[axis] = side;
+        return patchCovered((axis + 1) % 3, (axis + 2) % 3);
     }
 
     /** The patch in LOW and HIGH is flat; u and v are its two directions. */
@@ -225,7 +235,7 @@ public final class Occlusion {
         return true;
     }
 
-    /** Whether all lines from the camera to the patch enter this layer of blocks, and through solid blocks only. */
+    /** Whether all lines from the eye, wherever it sways, to the patch enter this layer of blocks, and through solid blocks only. */
     private static boolean layerCovers(int axis, int layer) {
         double eye = EYE[axis];
         double way; // From the camera to the side of the layer that faces it.
@@ -242,17 +252,18 @@ public final class Occlusion {
         } else {
             return false;
         }
-        if (way < 0 || way > near) {
+        if (way <= sway || way > near) {
             return false;
         }
-        double most = way / near;
-        double least = way / far;
+        double most = (way + sway) / (near + sway);
+        double least = (way - sway) / (far - sway);
+        double beside = sway * (1 - least) + 1.0E-6;
         int u = axis == 0 ? 1 : 0;
         int v = axis == 2 ? 1 : 2;
-        int u0 = Mth.floor(EYE[u] + lower(LOW[u] - EYE[u], least, most) - 1.0E-6);
-        int u1 = Mth.floor(EYE[u] + upper(HIGH[u] - EYE[u], least, most) + 1.0E-6);
-        int v0 = Mth.floor(EYE[v] + lower(LOW[v] - EYE[v], least, most) - 1.0E-6);
-        int v1 = Mth.floor(EYE[v] + upper(HIGH[v] - EYE[v], least, most) + 1.0E-6);
+        int u0 = Mth.floor(EYE[u] + lower(LOW[u] - EYE[u], least, most) - beside);
+        int u1 = Mth.floor(EYE[u] + upper(HIGH[u] - EYE[u], least, most) + beside);
+        int v0 = Mth.floor(EYE[v] + lower(LOW[v] - EYE[v], least, most) - beside);
+        int v1 = Mth.floor(EYE[v] + upper(HIGH[v] - EYE[v], least, most) + beside);
         for (int i = u0; i <= u1; i++) {
             for (int j = v0; j <= v1; j++) {
                 if (!(axis == 0 ? solid(layer, i, j) : axis == 1 ? solid(i, layer, j) : solid(i, j, layer))) {

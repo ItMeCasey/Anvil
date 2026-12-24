@@ -20,7 +20,7 @@ from server import BASH, MODS, MODULE, ROOT, switches  # noqa: E402
 DESKTOP = "AnvilBench"
 FOLDER = "runs/client"
 OPTIONS = ("onboardAccessibility:false", "tutorialStep:none", "skipMultiplayerWarning:true", "joinedFirstServer:true", "pauseOnLostFocus:false", "enableVsync:false",
-           "maxFps:260", "renderDistance:8", "simulationDistance:5", "renderClouds:\"false\"", "guiScale:2", "inactivityFpsLimit:\"minimized\"", "bobView:false", "fov:0.0")
+           "maxFps:260", "renderDistance:8", "simulationDistance:5", "renderClouds:\"false\"", "guiScale:2", "inactivityFpsLimit:\"minimized\"", "bobView:true", "fov:0.0")
 
 
 def shadows(jar, anvil, pack="pack"):

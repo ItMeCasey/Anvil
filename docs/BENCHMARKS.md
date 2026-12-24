@@ -101,7 +101,7 @@ In vanilla the saving (3 to 5 MB) is about what loading the mixins costs.
 | `logic.light_sources` | 56 to 71 us | 37 to 43 us | where the sky ends, per new chunk |
 | `culling.entities`, `culling.block_entities` | 13.7 to 21.6 ms | 0.7 to 2.3 ms | frame with 384 mobs and 500 chests and heads behind a wall |
 | the same, wall with holes | 15.0 to 22.6 ms | 3.7 to 6.0 ms | |
-| the same, nothing covered | | 0.05 ms | cost of checking, per frame; behind a wall 0.01 ms, wall with holes 0.18 ms |
+| the same, nothing covered | | 0.05 ms | cost of checking, per frame; behind a wall 0.01 ms, wall with holes 0.2 to 0.3 ms |
 | `culling.particle_batching` | 7.12 and 7.73 ms | 6.16 and 6.86 ms | 11 to 14% less with 16,384 particles, alternating frames; 8 and 14% with all mods |
 | `culling.gui_batching` | 0.816 and 2.678 ms | 0.817 and 2.644 ms | **no gain**, creative inventory, alternating frames |
 | `culling.vertex_writing` | 87 us | 28 us | mob models, per 1000 vertices, only this switch on |
@@ -154,11 +154,11 @@ Not built, because the game already does it: the glyphs of 200 name tags use one
 - Mobs and explosions: 38,736 path types, 20,000 looks, 400 target searches, 64,459 behavior steps in order, 277,716 exploded blocks in order, 4000 exposures, 2287 pushes: 0 wrong.
 - Movement: 200,000 full blocks asked every question a collision, a look or a join can ask; 60,000 ways through air; 140,000 heads in and around eleven kinds of blocks: 0 wrong.
 - Drawing, in the game: 64,384 vertices of 416 mob models byte for byte, 112 vertex formats and modes, 4000 visibility graphs, 300 sorted meshes, 98 chunk sections with 1,128,206 vertices: 0 wrong, also with all mods.
-- Covered or not: 9600 boxes behind walls with holes and loose blocks. 9108 counted as covered, and none of 300 lines from the eye into each of them got through.
+- Covered or not: 9600 boxes behind walls with holes and loose blocks. 8588 counted as covered, and none of 300 lines into each of them got through, with the eye moved as far as view bobbing moves it.
 - Light: 360 rounds of changes in three made-up worlds and the loaded level, 1,197,092 steps: every light value, every section reported to players and every step count the same as the game's own engine.
 - World generation: 963 hashes of terrain, biomes, heights, features and caves in three dimensions are the same with Anvil off and on, in vanilla and with all 38 mods, and with a surface rule Anvil does not know. Features are made one chunk at a time for this, because the game itself is not repeatable when neighbors race.
 - `bench/world.sh`: Anvil on equals off, and off equals off. A chain of TNT is part of it, and every light value is in the comparison.
-- Pictures (a pixel counts when it differs by more than 8 of 255), vanilla: behind a wall, wall with holes, from the side, no wall, inventory, and a view of snouts, a horse's nose and see-through text that reach past a wall: 0 of 921,600 pixels differ. Name tags and signs: 61 to 101 pixels, against 84 between two runs with Anvil off (a mob that moves).
+- Pictures (a pixel counts when it differs by more than 8 of 255), vanilla: behind a wall, wall with holes, from the side, no wall, inventory, and a view of snouts, a horse's nose, a marker armor stand and see-through text that reach past a wall: 0 of 921,600 pixels differ. Name tags and signs: 61 to 101 pixels, against 84 between two runs with Anvil off (a mob that moves).
 - Pictures, all mods: the same five views: 0 of 921,600 pixels differ. Name tags and signs vary at letter edges from run to run: 418 to 3591 pixels off against on, 1434 off against off. The view of what reaches past a wall: 6 pixels, at the letters.
 - One pixel in the view without a wall differs now and then. It is not Anvil: it also changes between two runs with Anvil off.
 - All mods, the latest runs: 0 pixels in four views. In the inventory two starter books can be in swapped slots: each mod gives its book in the order the mods started, which differs from run to run.
@@ -176,8 +176,8 @@ Not built, because the game already does it: the glyphs of 200 name tags use one
 
 A second pair of eyes went through all switches on 2026-12-24. Fixed. The checks for them fail on the old code, except that the endless search was not run there and the leak has none:
 an endless search for areas as large as the world, a crash with mod entities that name client classes, hoppers that slept through a furnace slot set by command
-and through a reload, path dangers set without telling clients, a memory leak of the particle buffer, and hidden things that could be seen: dragon head snouts, horse noses, see-through text
-and mobs behind a slanted slit.
+and through a reload, path dangers set without telling clients, a memory leak of the particle buffer, and hidden things that could be seen: dragon head snouts, horse noses, see-through text,
+mobs behind a slanted slit, models that lie down or fall over, and things that only show at the top of a step with view bobbing on.
 
 ## Seen while measuring, not caused by Anvil
 

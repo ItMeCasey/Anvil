@@ -249,17 +249,24 @@ final class DrawBench {
                 covered++;
                 for (int ray = 0; ray < 300; ray++) {
                     Vec3 to = new Vec3(Mth.lerp(random.nextDouble(), box.minX, box.maxX), Mth.lerp(random.nextDouble(), box.minY, box.maxY), Mth.lerp(random.nextDouble(), box.minZ, box.maxZ));
-                    if (game.level.clip(new ClipContext(eye, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, game.player)).getType() == HitResult.Type.MISS) {
+                    Vec3 bobbed = eye.add(random.nextDouble() * 0.2 - 0.1, random.nextDouble() * 0.2 - 0.1, random.nextDouble() * 0.2 - 0.1);
+                    if (game.level.clip(new ClipContext(bobbed, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, game.player)).getType() == HitResult.Type.MISS) {
                         wrong++;
                         break;
                     }
                 }
             }
         }
-        Occlusion.endFrame();
         for (BlockPos pos : BlockPos.betweenClosed(corner, corner.offset(23, 15, 15))) {
             game.level.setBlock(pos, Blocks.AIR.defaultBlockState(), 16);
         }
+        // In the open, with the eye exactly on an edge, a side or a corner of the box or inside it.
+        for (int i = 0; i < 125; i++) {
+            Vec3 eye = Vec3.atLowerCornerOf(corner).add(5 + i % 5 * 0.5, 5 + i / 5 % 5 * 0.5, 5 + i / 25 * 0.5);
+            Occlusion.beginFrame(game.level, eye);
+            wrong += Occlusion.covered(new AABB(Vec3.atLowerCornerOf(corner).add(5.5, 5.5, 5.5), Vec3.atLowerCornerOf(corner).add(6.5, 6.5, 6.5))) ? 1 : 0;
+        }
+        Occlusion.endFrame();
         report(wrong == 0 && covered > asked / 20, "covered boxes (" + asked + " boxes, " + covered + " covered, " + wrong + " of them can be seen)");
     }
 
