@@ -1,7 +1,7 @@
 # Project Status
 <!-- status-format: 1 -->
 Updated: 2026-12-25
-Summary: Performance optimizations for Forge 26.1.2, 26.2, 26.3, 26.4 and 26.4.1; all written, tested and measured, not released yet.
+Summary: Anvil 2026.12.1 is released for five Forge versions; the CurseForge files are waiting for review.
 Spend: none
 
 ## Foundation
@@ -51,4 +51,6 @@ Spend: none
 
 ## Testing and release
 - [x] Shared CI installed and green (w:1)
-- [ ] First release on CurseForge (w:1)
+- [x] First release 2026.12.1 tagged: GitHub (Latest), our Maven, five files uploaded to CurseForge as Release (w:1)
+- [ ] CurseForge approves the project and files, and they are public (w:1)
+- [ ] Discord channels and release cards (w:1)
