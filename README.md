@@ -1,4 +1,4 @@
-<img src="branding/icon/icon_256.png" width="128" alt="Anvil icon">
+![Anvil](branding/banners/banner.png)
 
 # Anvil
 

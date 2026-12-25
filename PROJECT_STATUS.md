@@ -40,7 +40,7 @@ Spend: none
 
 ## Branding and listing
 - [x] Icon picked and in the mod (w:1)
-- [ ] Banners, description and listing (w:2)
+- [x] Banners, description and listing (w:2)
 - [ ] CurseForge project created and id recorded (w:1)
 - [ ] Wiki built (w:2)
 - [ ] Wiki live (w:1)
