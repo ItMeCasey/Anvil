@@ -32,7 +32,7 @@ Spend: none
 - [x] Client measurements and picture comparison, vanilla and all mods (w:3)
 - [x] Server tick with all mods measured again on a quiet PC (w:1)
 - [x] Scenes with players, redstone, drops, recipes and flying, measured on the build PC (w:2)
-- [ ] Casey has played it and approved it (w:1)
+- [x] Casey has played it and approved it (w:1)
 
 ## Other versions
 - [ ] Forge 26.2 (w:3)
