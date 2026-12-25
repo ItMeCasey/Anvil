@@ -46,8 +46,8 @@ Spend: none
 - [x] Icon picked and in the mod (w:1)
 - [x] Banners, description and listing (w:2)
 - [x] CurseForge project created and id recorded (w:1)
-- [ ] Wiki built (w:2)
-- [ ] Wiki live (w:1)
+- [x] Wiki built (w:2)
+- [x] Wiki live (w:1)
 
 ## Testing and release
 - [ ] Shared CI installed and green (w:1)
