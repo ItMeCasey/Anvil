@@ -1,5 +1,5 @@
 {
-  "stage": "tested",
+  "stage": "played",
   "id": "anvil",
   "name": "Anvil",
   "repo": "ItMeCasey/Anvil",
@@ -8,5 +8,9 @@
   "module": "forge-26.1.2",
   "core": false,
   "tested_commit": "f9397ad6dd8a218bbd968ba1d9be726c7fd587a3",
-  "smoked_commit": "f9397ad6dd8a218bbd968ba1d9be726c7fd587a3"
+  "smoked_commit": "f9397ad6dd8a218bbd968ba1d9be726c7fd587a3",
+  "played": {
+    "date": "2026-12-25",
+    "quote": "it looks good!"
+  }
 }
