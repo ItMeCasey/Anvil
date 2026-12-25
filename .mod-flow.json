@@ -1,5 +1,5 @@
 {
-  "stage": "played",
+  "stage": "branded",
   "id": "anvil",
   "name": "Anvil",
   "repo": "ItMeCasey/Anvil",
@@ -12,5 +12,6 @@
   "played": {
     "date": "2026-12-25",
     "quote": "it looks good!"
-  }
+  },
+  "no_diorama": "performance mod with no blocks or items; Casey chose its own branding"
 }
