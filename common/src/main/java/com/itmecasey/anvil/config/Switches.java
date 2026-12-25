@@ -16,7 +16,7 @@ public final class Switches {
             "logic.wall_check", "logic.chunk_lookup", "logic.entity_tracking", "logic.redstone_wire", "logic.resting_items", "logic.resting_orbs",
             "culling.entities", "culling.block_entities", "culling.gui_batching", "culling.particle_batching",
             "culling.vertex_writing", "culling.terrain_blocks", "culling.terrain_light", "culling.visibility_graph", "culling.quad_sorting",
-            "culling.terrain_draws", "culling.biome_colors",
+            "culling.terrain_draws", "culling.biome_colors", "culling.quad_hashes",
             "network.compression", "network.poi_saving",
             "startup.model_dependencies", "startup.multipart_models", "startup.shape_cache",
             "worldgen.noise", "worldgen.end_islands", "worldgen.terrain_fill", "worldgen.function_hashes",

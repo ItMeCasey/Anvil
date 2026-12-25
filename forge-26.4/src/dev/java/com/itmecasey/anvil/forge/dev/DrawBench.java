@@ -51,10 +51,14 @@ final class DrawBench {
 
     /** Off and on in turn, so a busy PC hits both the same; the middle time of each. */
     private static void time(String name, int rounds, double per, Runnable work) {
+        time(name, rounds, per, on -> DrawBatching.vertices = DrawBatching.terrain = DrawBatching.sorting = DrawBatching.hashes = on, work);
+    }
+
+    private static void time(String name, int rounds, double per, java.util.function.Consumer<Boolean> flip, Runnable work) {
         long[][] times = new long[2][rounds];
         for (int round = -rounds / 2; round < rounds; round++) {
             for (int on = 0; on < 2; on++) {
-                DrawBatching.vertices = DrawBatching.terrain = DrawBatching.sorting = on == 1;
+                flip.accept(on == 1);
                 long start = System.nanoTime();
                 work.run();
                 if (round >= 0) {
@@ -62,7 +66,7 @@ final class DrawBench {
                 }
             }
         }
-        DrawBatching.vertices = DrawBatching.terrain = DrawBatching.sorting = true;
+        flip.accept(true);
         Arrays.sort(times[0]);
         Arrays.sort(times[1]);
         System.out.printf("BENCH paired %s off_us=%.3f on_us=%.3f%n", name, times[0][rounds / 2] / 1000.0 / per, times[1][rounds / 2] / 1000.0 / per);
@@ -460,7 +464,7 @@ final class DrawBench {
                 String[] seen = new String[2];
                 byte[][] made = new byte[2][];
                 for (int on = 0; on < 2; on++) {
-                    DrawBatching.terrain = on == 1;
+                    DrawBatching.terrain = DrawBatching.hashes = on == 1;
                     var results = compiler.compile(places.get(i), regions.get(i), sorting, buffers);
                     var all = new java.io.ByteArrayOutputStream();
                     results.renderedLayers.forEach((layer, mesh) -> {
@@ -477,14 +481,16 @@ final class DrawBench {
                     wrong++;
                 }
             }
-            DrawBatching.terrain = true;
+            DrawBatching.terrain = DrawBatching.hashes = true;
             report(wrong == 0 && size > 0, "terrain meshes (" + places.size() + " sections, " + size / 28 + " vertices, " + wrong + " wrong)");
-            time("terrain mesh per section", 24, places.size(), () -> {
+            Runnable all = () -> {
                 for (int i = 0; i < places.size(); i++) {
                     compiler.compile(places.get(i), regions.get(i), sorting, buffers).release();
                     buffers.discardAll();
                 }
-            });
+            };
+            time("terrain mesh per section", 24, places.size(), all);
+            time("terrain mesh per section, quad hashes alone", 24, places.size(), on -> DrawBatching.hashes = on, all);
         }
     }
 }

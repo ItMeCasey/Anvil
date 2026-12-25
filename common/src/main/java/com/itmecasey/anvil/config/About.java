@@ -186,6 +186,10 @@ public final class About {
                 "Blends the colors of grass, leaves and water between biomes with fewer lookups.",
                 "Works on: client.",
                 "Turn off if a mod that changes biomes while you play shows old colors."});
+        SWITCHES.put("culling.quad_hashes", new String[] {
+                "Remembers a number the game works out again for every block face it adds to a piece of terrain.",
+                "Works on: client.",
+                "Turn off if you use a mod that replaces the terrain renderer."});
         SWITCHES.put("network.compression", new String[] {
                 "Compresses data sent between server and players without an extra copy.",
                 "Works on: client and server.",

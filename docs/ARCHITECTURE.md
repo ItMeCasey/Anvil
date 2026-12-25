@@ -61,6 +61,7 @@ bench/                       scripts that run and compare
 | `culling.quad_sorting` | client | Translucent surfaces are sorted as plain numbers and their order is written surface by surface |
 | `culling.terrain_draws` | client | A section mesh keeps what is drawn of it and where that lies in the big vertex buffers in one small array, instead of being looked up for every layer in every frame; all sections share one matrix |
 | `culling.biome_colors` | client | Blended grass, leaf and water colors reuse the biomes just looked up for the block next to it |
+| `culling.quad_hashes` | client | From 26.4 on: terrain looks up every block face by its content; a face keeps its hash instead of working it out each time |
 | `network.compression` | both | Packets are compressed from one pooled buffer into another without a copy |
 | `network.poi_saving` | server | Points of interest are encoded for saving on a worker thread |
 | `startup.model_dependencies` | client | Each model is asked once which models it needs, not once per block state |
@@ -99,7 +100,7 @@ With a switch off none of its mixins are applied: the game class is untouched.
 ## Adding a Minecraft version
 
 `common/` stays as it is. A new folder `<loader>-<version>/` gets its own copy of the mixins and helpers, because mixins name exact
-methods and those move between versions. A switch the game no longer needs is left out of that version's mixin files and named in its
+methods and those move between versions. A switch the game does not need, or not yet, is left out of that version's mixin files and named in its
 `NotNeeded`, so it is not in that version's config; its name stays in the common list. Mixins are `required`, so a renamed target stops the start with an error instead of silently doing nothing.
 
 What moved so far (`bench/Hooks.java` compares every hook with a newer game jar):
@@ -108,7 +109,7 @@ What moved so far (`bench/Hooks.java` compares every hook with a newer game jar)
 |---|---|
 | 26.2 | The GUI maps its vertex buffer once by itself, so `culling.gui_batching` only skips binding textures again; the same for particles, which keep the single rotation. Entity culling hooks `LevelExtractor` |
 | 26.3 | The game does the work of `worldgen.noise`, `worldgen.terrain_fill`, `worldgen.function_hashes` and `worldgen.chunk_lookup` by itself, and shares the matrix of all terrain sections. Surface rules are rewritten for its material rules. Hoppers wake after a reload by the recipes instead of the fuel list, which is gone |
-| 26.4 | The game stores the biome of every block, so `worldgen.surface_rules` only shares equal conditions. The debug world stores its blocks, so nothing makes an exception for it. Terrain is written by `SectionBufferBuilder`, which `culling.vertex_writing` does not hook |
+| 26.4 | The game stores the biome of every block, so `worldgen.surface_rules` only shares equal conditions. The debug world stores its blocks, so nothing makes an exception for it. Terrain is written by `SectionBufferBuilder`, which `culling.vertex_writing` does not hook; its table of block faces is new, and so is `culling.quad_hashes` |
 | 26.4.1 | Forge dropped its brain builder; nothing else differs from 26.4 |
 
 ## What vanilla 26.1.2 already does

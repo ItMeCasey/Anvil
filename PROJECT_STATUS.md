@@ -1,6 +1,6 @@
 # Project Status
 <!-- status-format: 1 -->
-Updated: 2026-12-24
+Updated: 2026-12-25
 Summary: Performance optimizations for Forge 26.1.2, 26.2, 26.3, 26.4 and 26.4.1; all written, tested and measured, not released yet.
 Spend: none
 
@@ -40,6 +40,7 @@ Spend: none
 - [x] Forge 26.3 (w:4)
 - [x] Forge 26.4 (w:3)
 - [x] Forge 26.4.1 (w:1)
+- [x] Block face hashes in terrain, new in 26.4 (w:1)
 
 ## Branding and listing
 - [x] Icon picked and in the mod (w:1)

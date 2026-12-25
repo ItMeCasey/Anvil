@@ -71,6 +71,7 @@ The table names the classes of 26.1.2. What is different in newer versions:
 | `worldgen.end_islands` | 26.3 | `EndIslandFunction.getHeightValue` | the same |
 | `worldgen.surface_rules` | 26.3 | `MaterialSystem.buildSurface`; from 26.4 `ChunkTerrainBuilder` constructor and `MaterialSystem` | A mixin on one of the game's own material rules or conditions |
 | `worldgen.noise`, `terrain_fill`, `function_hashes`, `chunk_lookup` | 26.3 | none, these switches are not there | |
+| `culling.quad_hashes` | 26.4 | `BakedQuad.hashCode`, a field on `BakedQuad`; not there before 26.4 | A mod that changes the corners of a finished `BakedQuad` in place. A mod's own renderer that never asks for the hash is not touched |
 
 ## By kind of mod
 
@@ -81,5 +82,5 @@ The table names the classes of 26.1.2. What is different in newer versions:
   Opal Shaders 1.1.0 is tested with a small pack of our own (`bench/shaderpack`), not with the well-known packs. Iris and its ports are asked through Iris's public API and OptiFine through `net.optifine.Config.isShaders`; neither has been run, and the OptiFine name is not confirmed.
   If a class is there but does not answer, a pack counts as on. A shader mod that is none of these is not noticed: turn off `culling.entities` and `culling.block_entities` for it.
 - **World generation mods:** data packs and new biomes, surface rules and density functions work; what Anvil does not know is asked the game's way. The terrain of all 38 ItMeCasey mods together is the same with Anvil off and on.
-- **Renderer mods that replace terrain drawing:** not tested. They do the work of the `culling.vertex_writing`, `terrain_*`, `biome_colors`, `visibility_graph` and `quad_sorting` switches themselves; turn those off.
+- **Renderer mods that replace terrain drawing:** not tested. They do the work of the `culling.vertex_writing`, `terrain_*`, `biome_colors`, `visibility_graph`, `quad_sorting` and `quad_hashes` switches themselves; turn those off.
 - **FerriteCore, ModernFix, Lithium ports:** overlap with `memory.*` and `logic.*`. Run one, or turn off the overlapping switches.

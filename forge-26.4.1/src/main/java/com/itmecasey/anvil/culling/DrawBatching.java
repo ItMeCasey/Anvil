@@ -7,6 +7,7 @@ public final class DrawBatching {
     public static boolean vertices = true;
     public static boolean terrain = true;
     public static boolean sorting = true;
+    public static boolean hashes = true;
 
     private DrawBatching() {
     }

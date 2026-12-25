@@ -45,6 +45,7 @@
   "anvil.config.culling.quad_sorting": "Quad Sorting",
   "anvil.config.culling.terrain_draws": "Terrain Draws",
   "anvil.config.culling.biome_colors": "Biome Colors",
+  "anvil.config.culling.quad_hashes": "Quad Hashes",
   "anvil.config.network.compression": "Compression",
   "anvil.config.network.poi_saving": "Point Saving",
   "anvil.config.startup.model_dependencies": "Model Dependencies",

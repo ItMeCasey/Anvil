@@ -26,7 +26,8 @@
     "terrain_draws.CompiledSectionMeshMixin",
     "terrain_draws.LevelRendererMixin",
     "terrain_draws.UberGpuBufferMixin",
-    "biome_colors.ClientLevelMixin"
+    "biome_colors.ClientLevelMixin",
+    "quad_hashes.BakedQuadMixin"
   ],
   "injectors": {
     "defaultRequire": 1

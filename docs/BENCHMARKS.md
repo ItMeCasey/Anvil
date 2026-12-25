@@ -44,6 +44,8 @@ Measured on 2026-12-24 on the build PC with nothing else running, one run each, 
 From 26.3 on the game fills chunks faster by itself: it keeps noise corners per column, sets up the terrain formula once and looks chunks up directly. That was the work of `worldgen.noise`, `worldgen.terrain_fill`, `worldgen.function_hashes` and `worldgen.chunk_lookup`, so those four switches are not in 26.3 and newer.
 In 26.4 filling is timed together with the formula. Terrain there is written by a class of its own (`SectionBufferBuilder`), so `culling.vertex_writing` only helps mobs, chests and other things drawn each frame.
 
+`culling.quad_hashes` alone, building one terrain mesh with the other drawing switches on, on the busy PC (the table above was made before it): 4.95 → 4.76 ms on 26.4 and 5.37 → 4.92 ms on 26.4.1, 4 and 8%. Without Anvil the lookup it speeds up is 9% of the time of a mesh. Tried and left out: asking by reference first, 3% slower to 4% faster; a third of the faces are new objects, and fluids make new ones each time.
+
 The sorting code is the same in all four, in the game and in Anvil; why 26.4.1 gained nothing in its one run is not known.
 
 Pictures, off against on, in every version: six of seven views have 0 of 921,600 pixels different; name tags and signs 66 to 76, a mob that moves.

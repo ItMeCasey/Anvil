@@ -2,9 +2,9 @@ package com.itmecasey.anvil.config;
 
 import java.util.Set;
 
-/** The switches this version of the game has no use for, because it does the same by itself. They are not in its config. */
+/** The switches that would do nothing in this version of the game: it does that work by itself, or has none of it to do. They are not in its config. */
 public final class NotNeeded {
-    public static final Set<String> HERE = Set.of("worldgen.noise", "worldgen.terrain_fill", "worldgen.function_hashes", "worldgen.chunk_lookup");
+    public static final Set<String> HERE = Set.of("worldgen.noise", "worldgen.terrain_fill", "worldgen.function_hashes", "worldgen.chunk_lookup", "culling.quad_hashes");
 
     private NotNeeded() {
     }
