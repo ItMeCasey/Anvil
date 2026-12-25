@@ -38,6 +38,6 @@ No in-game UI in the first iteration.
 
 ## Compatibility (required for the first release)
 
-- [ ] BEI, JEI, REI, EMI, or "adds no items, blocks, fluids or recipes"
-- [ ] SMWTI or Jade, or "adds no blocks or entities"
+- [x] BEI, JEI, REI, EMI, or "adds no items, blocks, fluids or recipes"
+- [x] SMWTI or Jade, or "adds no blocks or entities"
 - [ ] ModJS global, then the KubeJS bridge and datapack JSON
