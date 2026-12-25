@@ -2,9 +2,9 @@
 
 | Field | Value |
 |---|---|
-| Project ID | not created yet |
+| Project ID | 1902649 |
 | Name | Anvil |
-| Slug | `anvil`, if it is free |
+| Slug | `anvil` |
 | Logo | `branding/icon/icon_512.png` |
 | Class | Mods |
 | Main category | Performance |
