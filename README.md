@@ -1,3 +1,5 @@
+<img src="branding/icon/icon_256.png" width="128" alt="Anvil icon">
+
 # Anvil
 
 Performance optimizations for Forge: less memory, faster loading, faster world generation, faster server ticks, faster frames. The game behaves as before.

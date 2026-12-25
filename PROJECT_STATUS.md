@@ -39,7 +39,8 @@ Spend: none
 - [ ] Forge 26.3 (w:3)
 
 ## Branding and listing
-- [ ] Icon picked, banners, description and listing (w:2)
+- [x] Icon picked and in the mod (w:1)
+- [ ] Banners, description and listing (w:2)
 - [ ] CurseForge project created and id recorded (w:1)
 - [ ] Wiki built (w:2)
 - [ ] Wiki live (w:1)
