@@ -46,6 +46,10 @@ public final class ClientBench {
     }
 
     public static void install() {
+        if ("config".equals(System.getenv("ANVIL_BENCH"))) {
+            ConfigCheck.install();
+            return;
+        }
         if ("fly".equals(System.getenv("ANVIL_BENCH"))) {
             FlyBench.install();
             return;

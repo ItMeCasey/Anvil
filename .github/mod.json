@@ -14,7 +14,7 @@
       "MOD_SELFTEST": "1"
     },
     "before": [
-      "rm -f run/config/anvil.properties"
+      "rm -f run/config/anvil-common.toml"
     ],
     "timeout": 600
   }

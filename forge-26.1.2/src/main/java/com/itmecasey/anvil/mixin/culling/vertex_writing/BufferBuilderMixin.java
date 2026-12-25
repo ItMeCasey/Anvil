@@ -155,7 +155,7 @@ public abstract class BufferBuilderMixin implements VertexWriter {
     public ByteBuffer anvil$view() {
         ByteBuffer view = this.anvil$view;
         if (view == null) {
-            throw new IllegalStateException("More than 2 GB of vertices in one buffer; turn off culling.vertex_writing in config/anvil.properties");
+            throw new IllegalStateException("More than 2 GB of vertices in one buffer; turn off culling.vertex_writing in config/anvil-common.toml");
         }
         return view;
     }

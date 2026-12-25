@@ -1,16 +1,11 @@
 package com.itmecasey.anvil.config;
 
-import java.io.IOException;
-import java.io.Reader;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Properties;
 import java.util.TreeMap;
+import java.util.function.Function;
 
-/** One switch per optimization, in config/anvil.properties. Read before any game class loads, so it uses plain Java only. */
+/** One switch per optimization, all on by default. The loader's config holds them; this is what one start of the game uses. */
 public final class Switches {
     public static final List<String> ALL = List.of(
             "memory.state_tables", "memory.face_cache", "memory.quads", "memory.identifiers", "memory.unbaked_models",
@@ -33,35 +28,13 @@ public final class Switches {
     private final Map<String, Boolean> values = new TreeMap<>();
 
     private Switches() {
-        ALL.forEach(name -> values.put(name, true));
     }
 
-    /** Reads the file and writes it back when a switch is missing; unknown lines are dropped. */
-    public static Switches load(Path file) throws IOException {
+    /** Only a stored false turns a switch off. */
+    public static Switches of(Function<String, Object> stored) {
         Switches switches = new Switches();
-        Properties stored = new Properties();
-        if (Files.exists(file)) {
-            try (Reader in = Files.newBufferedReader(file)) {
-                stored.load(in);
-            }
-        }
-        for (String name : ALL) {
-            String value = stored.getProperty(name);
-            if (value != null) {
-                switches.values.put(name, !value.trim().equalsIgnoreCase("false"));
-            }
-        }
-        if (!stored.stringPropertyNames().containsAll(ALL)) {
-            List<String> lines = new ArrayList<>(List.of("# Anvil optimizations. Restart to apply."));
-            ALL.forEach(name -> lines.add(name + "=" + switches.values.get(name)));
-            Files.createDirectories(file.toAbsolutePath().getParent());
-            Files.write(file, lines);
-        }
+        ALL.forEach(name -> switches.values.put(name, !Boolean.FALSE.equals(stored.apply(name))));
         return switches;
-    }
-
-    public static Switches defaults() {
-        return new Switches();
     }
 
     public boolean on(String name) {

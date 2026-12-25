@@ -22,6 +22,7 @@ public final class WorldRun {
     public static void install() {
         ServerStartedEvent.BUS.addListener((ServerStartedEvent event) -> {
             server = event.getServer();
+            System.out.println("WORLDRUN methods added=" + Added.count());
             Scene.run(server, "gamerule minecraft:random_tick_speed 0", "gamerule minecraft:block_drops false", "gamerule minecraft:spawn_mobs false", "gamerule minecraft:advance_weather false", "gamerule minecraft:advance_time false", "forceload add 0 0 111 111");
             tick = 0;
             server.tickRateManager().requestGameToSprint(100_000);

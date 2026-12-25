@@ -38,4 +38,5 @@ sound-review/
 
 # Benchmark inputs and results
 bench/mods/
+bench/mods-*/
 bench/results/

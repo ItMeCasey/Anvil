@@ -34,7 +34,7 @@ public abstract class ModelBakeryMixin implements LoadedModels {
     @Inject(method = "bakeModels", at = @At("HEAD"))
     private void anvil$explain(CallbackInfoReturnable<CompletableFuture<ModelBakery.BakingResult>> cir) {
         if (this.unbakedBlockStateModels == null) {
-            throw new IllegalStateException("This model bakery is finished. A mod that bakes with it again needs memory.unbaked_models=false in config/anvil.properties");
+            throw new IllegalStateException("This model bakery is finished. A mod that bakes with it again needs memory.unbaked_models=false in config/anvil-common.toml");
         }
     }
 }

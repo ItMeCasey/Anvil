@@ -94,7 +94,7 @@ public final class SelfTest {
         ServerLevel level = server.overworld();
         check("server started with " + ModInfo.ID + " loaded", level != null);
         // With switches off most checks compare the game with itself and pass.
-        guarded("switches", () -> check("every switch is on", !java.nio.file.Files.readString(java.nio.file.Path.of("config", "anvil.properties")).contains("=false")));
+        guarded("switches", () -> check("every switch is on", com.itmecasey.anvil.config.ForgeConfig.VALUES.values().stream().allMatch(value -> value.get())));
         guarded("states", SelfTest::checkStates);
         guarded("shape caches", () -> check("shape caches equal the game's own", ShapeCheck.shapes()));
         guarded("entity collisions", () -> entityCollisions(level));

@@ -50,7 +50,7 @@ minecraft {
                 jvmArgs '-Xmx6G'
                 args '--quickPlaySingleplayer', 'play'
             }
-            if (System.getenv('ANVIL_BENCH')) {
+            if (System.getenv('ANVIL_BENCH') && System.getenv('ANVIL_BENCH') != 'config') {
                 args '--quickPlaySingleplayer', 'anvil', '--width', '1280', '--height', '720'
             }
         }

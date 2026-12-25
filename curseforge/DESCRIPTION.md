@@ -16,7 +16,7 @@ Anvil speeds up work the game already does. It adds no blocks, no items and no g
 
 ![Settings](https://raw.githubusercontent.com/ItMeCasey/Anvil/main/branding/banners/h_settings.png)
 
-Every optimization has its own switch in `config/anvil.properties`. All 52 are on by default, and a change applies after a restart.
+Every optimization has its own switch, in `config/anvil-common.toml` and on the config screen in the list of mods. All are on by default, and a change applies after a restart.
 
 A switch that is off leaves that part of the game untouched, so a clash with another mod is easy to find and turn off.
 

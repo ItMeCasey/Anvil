@@ -1,9 +1,12 @@
 package com.itmecasey.anvil.config;
 
-import java.io.IOException;
+import com.electronwill.nightconfig.core.file.CommentedFileConfig;
+import com.itmecasey.anvil.ModInfo;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Set;
+import net.minecraftforge.fml.loading.FMLPaths;
 import org.objectweb.asm.tree.ClassNode;
 import org.slf4j.LoggerFactory;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
@@ -14,14 +17,18 @@ public final class MixinPlugin implements IMixinConfigPlugin {
     private static final String ROOT = "com.itmecasey.anvil.mixin";
     private static final Switches SWITCHES = load();
 
+    /** Forge reads configs after mixins are applied, so its file is read here first, with Forge's own reader. Forge writes and corrects it. */
     private static Switches load() {
-        Path file = Path.of("config", "anvil.properties");
-        try {
-            return Switches.load(file);
-        } catch (IOException e) {
-            LoggerFactory.getLogger("anvil").warn("Cannot read or write {}; every optimization stays on", file, e);
-            return Switches.defaults();
+        Path file = FMLPaths.CONFIGDIR.get().resolve(ModInfo.ID + "-common.toml");
+        if (Files.exists(file)) {
+            try (CommentedFileConfig config = CommentedFileConfig.of(file)) {
+                config.load();
+                return Switches.of(config::get);
+            } catch (RuntimeException e) {
+                LoggerFactory.getLogger(ModInfo.ID).warn("Cannot read {}; every optimization is on", file, e);
+            }
         }
+        return Switches.of(name -> null);
     }
 
     @Override
