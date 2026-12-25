@@ -9,6 +9,8 @@ displayName = "${mod_name}"
 authors = "${mod_authors}"
 displayURL = "https://itmecasey.com/wiki/anvil/"
 logoFile = "anvil_logo.png"
+# Anvil changes nothing that crosses the network: either side may have it alone, without a warning in the server list.
+displayTest = "IGNORE_SERVER_VERSION"
 description = '''${mod_description}'''
 
 [[dependencies.${mod_id}]]
