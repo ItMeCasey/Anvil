@@ -1,0 +1,16 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.itmecasey.anvil.mixin.network",
+  "compatibilityLevel": "JAVA_21",
+  "plugin": "com.itmecasey.anvil.config.MixinPlugin",
+  "mixins": [
+    "compression.CompressionDecoderMixin",
+    "compression.CompressionEncoderMixin",
+    "poi_saving.SectionStorageMixin"
+  ],
+  "client": [],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.itmecasey.anvil.mixin.startup",
+  "compatibilityLevel": "JAVA_21",
+  "plugin": "com.itmecasey.anvil.config.MixinPlugin",
+  "mixins": [
+    "shape_cache.BlockBehaviourAccessor",
+    "shape_cache.BlockStateBaseMixin"
+  ],
+  "client": [
+    "model_dependencies.ModelManagerMixin",
+    "multipart_models.KeyValueConditionMixin",
+    "multipart_models.SelectorMixin",
+    "multipart_models.StateHolderAccessor",
+    "multipart_models.UnbakedMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

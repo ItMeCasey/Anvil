@@ -10,7 +10,7 @@
 | Main category | Performance |
 | More categories | Utility & QoL |
 | Loaders | Forge |
-| Game versions | 26.1.2 |
+| Game versions | 26.1.2, 26.2, 26.3, 26.4, 26.4.1 |
 | Environment | Client and server |
 | License | MIT |
 | Source | https://github.com/ItMeCasey/Anvil |

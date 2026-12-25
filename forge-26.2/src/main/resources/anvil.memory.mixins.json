@@ -1,0 +1,23 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.itmecasey.anvil.mixin.memory",
+  "compatibilityLevel": "JAVA_21",
+  "plugin": "com.itmecasey.anvil.config.MixinPlugin",
+  "mixins": [
+    "state_tables.StateDefinitionMixin",
+    "state_tables.StateHolderMixin",
+    "face_cache.FaceCacheMixin",
+    "identifiers.IdentifierMixin",
+    "identifiers.ReloadMixin"
+  ],
+  "client": [
+    "quads.ModelBakeryMixin",
+    "quads.QuadBuilderMixin",
+    "unbaked_models.ModelBakeryMixin",
+    "unbaked_models.ModelManagerMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

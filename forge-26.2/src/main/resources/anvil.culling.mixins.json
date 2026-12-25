@@ -1,0 +1,35 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.itmecasey.anvil.mixin.culling",
+  "compatibilityLevel": "JAVA_21",
+  "plugin": "com.itmecasey.anvil.config.MixinPlugin",
+  "mixins": [],
+  "client": [
+    "entities.EntityMixin",
+    "entities.EntityRendererAccessor",
+    "entities.LevelExtractorMixin",
+    "block_entities.BlockEntityMixin",
+    "block_entities.LevelExtractorMixin",
+    "gui_batching.GuiRendererMixin",
+    "particle_batching.BufferBuilderAccessor",
+    "particle_batching.QuadParticleRenderStateMixin",
+    "vertex_writing.BufferBuilderMixin",
+    "vertex_writing.ByteBufferBuilderMixin",
+    "vertex_writing.CubeMixin",
+    "vertex_writing.ModelPartMixin",
+    "vertex_writing.SpriteCoordinateExpanderAccessor",
+    "terrain_blocks.RenderSectionRegionMixin",
+    "terrain_light.CacheMixin",
+    "visibility_graph.VisGraphMixin",
+    "quad_sorting.SortStateMixin",
+    "quad_sorting.VertexSortingMixin",
+    "terrain_draws.CompiledSectionMeshMixin",
+    "terrain_draws.LevelRendererMixin",
+    "terrain_draws.UberGpuBufferMixin",
+    "biome_colors.ClientLevelMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

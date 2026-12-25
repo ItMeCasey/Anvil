@@ -4,8 +4,12 @@
 
 ```
 common/                      plain Java, no Minecraft or Forge import
-  config/Switches            the list of switches, config/anvil.properties
-forge-26.1.2/                everything that depends on one Minecraft version and loader
+  config/Switches            the list of switches, and what one start of the game uses
+  config/About               what the config file says about each switch
+forge-<version>/             everything that depends on one Minecraft version and loader
+  config/ForgeConfig         the switches as a Forge config, config/anvil-common.toml
+  config/ConfigScreen        opened with "Config" in Forge's list of mods
+  config/NotNeeded           switches this version has no use for
   config/MixinPlugin         applies a mixin only when its switch is on
   memory/ logic/ culling/ startup/ worldgen/   helpers and the interfaces the mixins add to game classes
   mixin/<module>/<switch>/   the mixins; the package names the switch
@@ -87,15 +91,25 @@ The counter goes up on every block written through the section. Boxes near a blo
 
 ## Switches
 
-`config/anvil.properties`, one `name=true|false` line each, all on by default, read before any game class loads. A restart applies a change.
-With a switch off none of its mixins are applied: the game class is untouched. A Forge config cannot do this, because Forge reads
-configs after mixins have been applied.
+Forge's own config, `config/anvil-common.toml`: one section per module, one line per switch, all on by default, with a comment that says what it does.
+The screen behind "Config" in Forge's list of mods changes the same file. A restart applies a change, because the switches decide which mixins are applied.
+Forge reads its configs after that, so `MixinPlugin` reads the file once by itself at the start, with the reader Forge uses. Forge writes it.
+With a switch off none of its mixins are applied: the game class is untouched.
 
 ## Adding a Minecraft version
 
 `common/` stays as it is. A new folder `<loader>-<version>/` gets its own copy of the mixins and helpers, because mixins name exact
-methods and those move between versions. A switch whose target no longer exists is left out of that version's mixin file, and its name stays in
-the list. Mixins are `required`, so a renamed target stops the start with an error instead of silently doing nothing.
+methods and those move between versions. A switch the game no longer needs is left out of that version's mixin files and named in its
+`NotNeeded`, so it is not in that version's config; its name stays in the common list. Mixins are `required`, so a renamed target stops the start with an error instead of silently doing nothing.
+
+What moved so far (`bench/Hooks.java` compares every hook with a newer game jar):
+
+| Version | What differs in Anvil |
+|---|---|
+| 26.2 | The GUI maps its vertex buffer once by itself, so `culling.gui_batching` only skips binding textures again; the same for particles, which keep the single rotation. Entity culling hooks `LevelExtractor` |
+| 26.3 | The game does the work of `worldgen.noise`, `worldgen.terrain_fill`, `worldgen.function_hashes` and `worldgen.chunk_lookup` by itself, and shares the matrix of all terrain sections. Surface rules are rewritten for its material rules. Hoppers wake after a reload by the recipes instead of the fuel list, which is gone |
+| 26.4 | The game stores the biome of every block, so `worldgen.surface_rules` only shares equal conditions. The debug world stores its blocks, so nothing makes an exception for it. Terrain is written by `SectionBufferBuilder`, which `culling.vertex_writing` does not hook |
+| 26.4.1 | Forge dropped its brain builder; nothing else differs from 26.4 |
 
 ## What vanilla 26.1.2 already does
 

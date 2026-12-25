@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Server benchmark for Forge 26.1.2 on this PC.
+"""Server benchmark for one build, on this PC. ANVIL_MC picks the game version, 26.1.2 when not set.
 
 server.py fetch                              download the studio mods used by the allmods profile
 server.py run vanilla|allmods on|off|NAMES   tick time, single operations and heap; NAMES is a comma list of switches to turn on,
@@ -19,8 +19,10 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-MODULE = ROOT / "forge-26.1.2"
-MODS = ROOT / "bench" / "mods"
+MC = os.environ.get("ANVIL_MC", "26.1.2")
+MODULE = ROOT / f"forge-{MC}"
+RESULTS = ROOT / "bench" / "results" / ("" if MC == "26.1.2" else MC)
+MODS = ROOT / "bench" / ("mods" if MC == "26.1.2" else f"mods-{MC}")
 SWITCHES = ROOT / "common/src/main/java/com/itmecasey/anvil/config/Switches.java"
 MAVEN = "/var/www/maven/com/itmecasey"
 BASH = r"C:\Program Files\Git\usr\bin\bash.exe"
@@ -37,9 +39,9 @@ def gradle(*args):
 
 
 def fetch():
-    """The newest released Forge 26.1.2 jar of every studio mod (API-only artifacts left out)."""
+    """The newest released Forge jar of every studio mod for this game version (API-only artifacts left out)."""
     script = (f'cd {MAVEN} && for a in *; do case $a in *-api) continue;; esac; '
-              'v=$(ls $a | grep -E "^26\\.1\\.2-forge-[0-9.]+$" | sort -V | tail -1); '
+              'v=$(ls $a | grep -E "^' + re.escape(MC) + r'-forge-[0-9.]+$" | sort -V | tail -1); '
               '[ -n "$v" ] && echo "$a/$v/$a-$v.jar"; done; true')
     out = subprocess.run(["ssh", "-o", "BatchMode=yes", "itmecasey-droplet", script], capture_output=True, text=True, check=True)
     shutil.rmtree(MODS, ignore_errors=True)
@@ -50,20 +52,27 @@ def fetch():
 
 
 def switches(anvil):
-    """config/anvil.properties with everything on, everything off, or only the named switches on."""
+    """config/anvil-common.toml with everything on, everything off, or only the named switches on."""
     names = re.findall(r'"((?:memory|logic|culling|network|startup|worldgen)\.\w+)"', SWITCHES.read_text().split("SHARED")[0])
     listed = [] if anvil in ("on", "off") else anvil.removeprefix("no-").split(",")
     if set(listed) - set(names):
         sys.exit(f"unknown switch: {set(listed) - set(names)}")
     wanted = [name for name in names if name not in listed] if anvil == "on" or anvil.startswith("no-") else listed
-    return "".join(f"{name}={'true' if name in wanted else 'false'}\n" for name in names)
+    lines, section = [], ""
+    for name in names:
+        module, key = name.split(".")
+        if module != section:
+            lines.append(f"[{module}]")
+            section = module
+        lines.append(f"{key} = {'true' if name in wanted else 'false'}")
+    return "\n".join(lines) + "\n"
 
 
 def run(profile, anvil="off", mode="1", folder="run", port=8771):
     with socket.socket() as probe:
         if probe.connect_ex(("127.0.0.1", port)) == 0:
             sys.exit(f"port {port} is taken (a leftover benchmark server?); stop it first")
-    out = ROOT / "bench" / "results" / f"{profile}-{anvil}"
+    out = RESULTS / f"{profile}-{anvil}"
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True, exist_ok=True)
     game = MODULE / folder
@@ -74,7 +83,7 @@ def run(profile, anvil="off", mode="1", folder="run", port=8771):
         for jar in MODS.glob("*.jar"):
             shutil.copy(jar, game / "mods")
     (game / "config").mkdir(exist_ok=True)
-    (game / "config" / "anvil.properties").write_text(switches(anvil))
+    (game / "config" / "anvil-common.toml").write_text(switches(anvil))
     (game / "eula.txt").write_text("eula=true\n")
     kind = "normal" if mode.startswith("gen") or mode == "players" else "flat"
     (game / "server.properties").write_text(f"online-mode=false\nlevel-type=minecraft\\:{kind}\nlevel-seed=1\nmax-tick-time=-1\npause-when-empty-seconds=-1\n"

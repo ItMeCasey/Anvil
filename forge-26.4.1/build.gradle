@@ -1,0 +1,102 @@
+// Every plugin and library version here is exact. No ranges, no snapshots; a new plugin version is mirrored to our Maven first.
+plugins {
+    id 'java-library'
+    id 'idea'
+    id 'net.minecraftforge.gradle' version '7.0.42'
+}
+
+base.archivesName = "${mod_id}-forge-mc${minecraft_version}"
+version = mod_version
+group = mod_group
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+
+sourceSets {
+    main {
+        java.srcDir '../common/src/main/java'
+        resources.srcDir '../common/src/main/resources'
+        // The headless self test only exists with -PdevTools; release jars never contain it.
+        if (project.hasProperty('devTools')) {
+            java.srcDir 'src/dev/java'
+        }
+    }
+    test {
+        java.srcDir '../common/src/test/java'
+    }
+}
+
+// One mixin file per part of the mod, so a part can be read and removed on its own.
+def mixinConfigs = ['memory', 'logic', 'culling', 'network', 'startup', 'worldgen'].collect { "anvil.${it}.mixins.json" }
+
+minecraft {
+    runs {
+        configureEach {
+            workingDir = layout.projectDirectory.dir(System.getenv('ANVIL_RUN_DIR') ?: 'run')
+            // Players never run with this check, and it stops mods that work for them.
+            if (!System.getenv('ANVIL_BENCH') && !System.getenv('ANVIL_PLAY')) {
+                systemProperty 'eventbus.api.strictRuntimeChecks', 'true'
+            }
+            mixinConfigs.each { args "--mixin.config=${it}" }
+            def benchOut = System.getenv('ANVIL_BENCH_OUT')
+            if (benchOut && System.getenv('ANVIL_BENCH') in ['players', 'redstone', 'recipes', 'fly']) {
+                jvmArgs '-Xms4G', '-Xmx4G', "-Danvil.recording=${benchOut}/run.jfr" // These record the measured part themselves.
+            }
+            if (benchOut && System.getenv('ANVIL_BENCH') in ['1', 'gen']) {
+                jvmArgs '-Xms4G', '-Xmx4G', "-XX:StartFlightRecording=filename=${benchOut}/run.jfr,settings=profile,dumponexit=true"
+            }
+        }
+        register('client') {
+            if (System.getenv('ANVIL_PLAY')) {
+                jvmArgs '-Xmx6G'
+                args '--quickPlaySingleplayer', 'play'
+            }
+            if (System.getenv('ANVIL_BENCH') && System.getenv('ANVIL_BENCH') != 'config') {
+                args '--quickPlaySingleplayer', 'anvil', '--width', '1280', '--height', '720'
+            }
+        }
+        register('server') {
+            args '--nogui'
+        }
+    }
+}
+
+repositories {
+    minecraft.mavenizer(it)
+    maven fg.forgeMaven
+    maven fg.minecraftLibsMaven
+    mavenCentral()
+}
+
+dependencies {
+    implementation minecraft.dependency("net.minecraftforge:forge:${minecraft_version}-${forge_version}")
+    testImplementation platform('org.junit:junit-bom:5.11.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+tasks.withType(Test).configureEach {
+    useJUnitPlatform()
+}
+
+// Forge finds mixins by this manifest entry; without it none of them load.
+tasks.named('jar', Jar) {
+    manifest { attributes('MixinConfigs': mixinConfigs.join(',')) }
+}
+
+// Forge jars need the pack.mcmeta, or none of the mod's assets or data load.
+var generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
+    var replaceProperties = [
+        minecraft_version_range: minecraft_version_range, forge_version_range: forge_version_range,
+        mod_id: mod_id, mod_name: mod_name, mod_license: mod_license, mod_version: mod_version,
+        mod_authors: mod_authors, mod_description: mod_description,
+    ]
+    inputs.properties replaceProperties
+    expand replaceProperties
+    from 'src/main/templates'
+    into 'build/generated/sources/modMetadata'
+}
+sourceSets.main.resources.srcDir generateModMetadata

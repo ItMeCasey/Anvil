@@ -1,6 +1,6 @@
 # Anvil
 
-Performance mod for Forge 26.x. Mixins only, no Barely Core, no other dependencies. First target: Forge 26.1.2.
+Performance mod for Forge 26.x: 26.1.2, 26.2, 26.3, 26.4 and 26.4.1, one folder each. Mixins only, no Barely Core, no other dependencies.
 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): modules, mixin packages, switches, version boundary
 - [docs/CONFLICTS.md](docs/CONFLICTS.md): every vanilla class touched, the risk, and which mods may clash
@@ -15,7 +15,7 @@ Rules for a change here:
 - Code that needs no Minecraft class goes in `common/`.
 - Never commit Minecraft source. Tests load the original class from the game jar (`Unmixed`).
 
-Commands, from `forge-26.1.2/`, through the Gradle slot wrapper:
+Commands, from `forge-<version>/`, through the Gradle slot wrapper; the scripts in `bench/` take the version from `ANVIL_MC` (26.1.2 when not set):
 
 - Build and unit tests: `./gradlew build`
 - Self test: `MOD_SELFTEST=1 ./gradlew runServer -PdevTools`; with other mods in `run/mods` use `ANVIL_SELFTEST=1`

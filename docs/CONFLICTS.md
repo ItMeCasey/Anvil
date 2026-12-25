@@ -58,6 +58,20 @@ Risk: **low** = adds a field or a check. **Medium** = replaces the result of a m
 | `worldgen.block_writes` | `ProtoChunk.setBlockState`, `FluidState.isEmpty` | height map part skipped, body replaced | Medium | A mixin on the end of `ProtoChunk.setBlockState`; a fluid whose emptiness changes |
 | `worldgen.chunk_lookup` | `WorldGenRegion.getChunk` | early return | Low | A mixin on the start of `getChunk` that hands out other chunks |
 
+The table names the classes of 26.1.2. What is different in newer versions:
+
+| Switch | From | Classes hooked instead | What else could go wrong |
+|---|---|---|---|
+| `culling.entities`, `culling.block_entities` | 26.2 | `LevelExtractor.isEntityVisible`, `extractVisibleBlockEntities` | the same |
+| `culling.gui_batching` | 26.2 | only the texture calls in `GuiRenderer.executeDraw` | the same |
+| `culling.particle_batching` | 26.2 | `QuadParticleRenderState.buildLayer/renderRotatedQuad` | the same |
+| `culling.vertex_writing` | 26.3 | also `BufferBuilder.setUv3`; no accessors on `SpriteCoordinateExpander` | the same |
+| `culling.terrain_draws` | 26.3 | `LevelRenderer.extractSectionDrawGroups` | the same |
+| `logic.hopper_sleep` | 26.3 | the same | A mod that changes what burns in a furnace without a reload |
+| `worldgen.end_islands` | 26.3 | `EndIslandFunction.getHeightValue` | the same |
+| `worldgen.surface_rules` | 26.3 | `MaterialSystem.buildSurface`; from 26.4 `ChunkTerrainBuilder` constructor and `MaterialSystem` | A mixin on one of the game's own material rules or conditions |
+| `worldgen.noise`, `terrain_fill`, `function_hashes`, `chunk_lookup` | 26.3 | none, these switches are not there | |
+
 ## By kind of mod
 
 - **Recipe viewers (BEI, JEI, EMI, REI):** draw through the normal GUI. Only `culling.gui_batching` is on their path; it changes how buffers are filled, not what or in which order. `memory.quads` shares item model quads they only read.

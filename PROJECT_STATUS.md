@@ -1,13 +1,14 @@
 # Project Status
 <!-- status-format: 1 -->
 Updated: 2026-12-24
-Summary: Performance optimizations for Forge, first for Minecraft 26.1.2; all planned optimizations are written, tested and measured.
+Summary: Performance optimizations for Forge 26.1.2, 26.2, 26.3, 26.4 and 26.4.1; all written, tested and measured, not released yet.
 Spend: none
 
 ## Foundation
 - [x] Repository, pinned scaffold and Command Center entry (w:1)
 - [x] One switch per optimization, mixin files split into one file per module (w:2)
 - [x] Architecture, conflict matrix and lean CLAUDE.md (w:1)
+- [x] Switches in Forge's own config with a comment on each, and a config screen (w:2)
 
 ## Optimizations, Forge 26.1.2
 - [x] Memory: state tables, face arrays, quads, identifiers, unbaked models (w:4)
@@ -35,8 +36,10 @@ Spend: none
 - [x] Casey has played it and approved it (w:1)
 
 ## Other versions
-- [ ] Forge 26.2 (w:3)
-- [ ] Forge 26.3 (w:3)
+- [x] Forge 26.2 (w:3)
+- [x] Forge 26.3 (w:4)
+- [x] Forge 26.4 (w:3)
+- [x] Forge 26.4.1 (w:1)
 
 ## Branding and listing
 - [x] Icon picked and in the mod (w:1)

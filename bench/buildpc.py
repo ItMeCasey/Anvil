@@ -8,6 +8,7 @@ buildpc.py client fly allmods on      the same words as client.py; runs on the b
 buildpc.py fetch NAME                 copy bench/results/NAME back
 
 Its numbers compare only with each other: it has another processor and graphics card than this PC."""
+import os
 import subprocess
 import sys
 import threading
@@ -15,10 +16,13 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+MC = os.environ.get("ANVIL_MC", "26.1.2")
+THERE_IN = "" if MC == "26.1.2" else f"{MC}/"
 THERE = r"C:\imc-build\bench\anvil"
 SSH = ["ssh", "-o", "BatchMode=yes", "-o", "ServerAliveInterval=15", "buildpc"]
 PYTHON = r"%LOCALAPPDATA%\Programs\Python\Python310\python.exe"
-SETUP = [rf"cd /d {THERE}", r"set GRADLE_USER_HOME=C:\imc-build\gradle", r"set JAVA_HOME=C:\imc-build\jdks\jdk-25.0.4.7-hotspot", "set ANVIL_DIRECT=1"]
+SETUP = [rf"cd /d {THERE}", r"set GRADLE_USER_HOME=C:\imc-build\gradle", r"set JAVA_HOME=C:\imc-build\jdks\jdk-25.0.4.7-hotspot", "set ANVIL_DIRECT=1", f"set ANVIL_MC={MC}",
+         *(f"set {name}={os.environ[name]}" for name in ("ANVIL_CHECK", "ANVIL_QUICK") if name in os.environ)]
 
 
 def ssh(command, **more):
@@ -27,8 +31,8 @@ def ssh(command, **more):
 
 def sync():
     ssh(f"cmd /c if not exist {THERE} mkdir {THERE}", check=True)
-    names = ["common", "bench", "forge-26.1.2"]
-    skip = ["--exclude=forge-26.1.2/" + name for name in ("build", "run", "runs", ".gradle")] + ["--exclude=bench/results", "--exclude=__pycache__"]
+    names = ["common", "bench", f"forge-{MC}"]
+    skip = [f"--exclude=forge-{MC}/" + name for name in ("build", "run", "runs", ".gradle")] + ["--exclude=bench/results", "--exclude=__pycache__"]
     pack = subprocess.Popen([r"C:\Windows\System32\tar.exe", "-cf", "-", *skip, *names], cwd=ROOT, stdout=subprocess.PIPE)
     ssh(rf"cmd /c tar -xf - -C {THERE}", stdin=pack.stdout, check=True)
 
@@ -65,7 +69,7 @@ def client(*words):
 
 
 def fetch(name):
-    subprocess.run(["scp", "-q", "-r", "-o", "BatchMode=yes", f"buildpc:C:/imc-build/bench/anvil/bench/results/{name}", str(ROOT / "bench" / "results" / f"buildpc-{name}")], check=True)
+    subprocess.run(["scp", "-q", "-r", "-o", "BatchMode=yes", f"buildpc:C:/imc-build/bench/anvil/bench/results/{THERE_IN}{name}", str(ROOT / "bench" / "results" / THERE_IN / f"buildpc-{name}")], check=True)
 
 
 if __name__ == "__main__":

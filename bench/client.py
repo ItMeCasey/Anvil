@@ -16,7 +16,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from server import BASH, DIRECT, MODS, MODULE, ROOT, gradle, switches  # noqa: E402
+from server import BASH, DIRECT, MODS, MODULE, RESULTS, ROOT, gradle, switches  # noqa: E402
 
 DESKTOP = "AnvilBench"
 FOLDER = "runs/client"
@@ -35,8 +35,13 @@ def fly(profile, anvil):
     run(profile, anvil, mode="fly")
 
 
+def config():
+    """Opens the config screen, flips a switch, and reads the file; pictures in the results folder."""
+    run("config", "on", mode="config")
+
+
 def run(profile, anvil, shader_mod=None, mode="1"):
-    out = ROOT / "bench" / "results" / f"{'fly' if mode == 'fly' else 'client'}-{profile}-{anvil}"
+    out = RESULTS / f"{'fly' if mode == 'fly' else 'client'}-{profile}-{anvil}"
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
     game = MODULE / FOLDER
@@ -57,7 +62,7 @@ def run(profile, anvil, shader_mod=None, mode="1"):
         (game / "shaderpacks").mkdir(exist_ok=True)
         shutil.make_archive(str(game / "shaderpacks" / "AnvilTest"), "zip", ROOT / "bench" / "shaderpack")
         (game / "config" / "opal.json").write_text(json.dumps({"enabled": profile.endswith("-pack") and "no-pack" not in profile, "pack": "AnvilTest.zip"}))
-    (game / "config" / "anvil.properties").write_text(switches(anvil))
+    (game / "config" / "anvil-common.toml").write_text(switches(anvil))
     # The studio's mods together go over Forge's limit for channel names; Forge then sometimes refuses the login (see BENCHMARKS.md).
     (game / "config" / "forge-common.toml").write_text("[general]\n\tchannelListLimit = 65536\n")
     (game / "options.txt").write_text("\n".join(FLY_OPTIONS if mode == "fly" else OPTIONS) + "\n")
@@ -95,14 +100,14 @@ def hidden(game, out, env):
     slot = (Path.home() / ".claude" / "tools" / "gradle-slot.sh").as_posix()
     # --offline also keeps gradle-slot from sending the game to the build PC, which has different hardware.
     command = f'"C:\\Program Files\\Git\\usr\\bin\\bash.exe" "{slot}" ./gradlew runClient -PdevTools --offline --no-daemon'
-    subprocess.run(launcher + ["-Run", "-Desktop", DESKTOP, "-WorkDir", str(MODULE), "-RunDir", str(game), "-Command", command], env=env, check=True)
+    subprocess.run(launcher + ["-Run", "-WaitMinutes", "180", "-Desktop", DESKTOP, "-WorkDir", str(MODULE), "-RunDir", str(game), "-Command", command], env=env, check=True)
     text = ""
     deadline = time.time() + (800 if os.environ.get("ANVIL_CHECK") else 400)  # The checks repeat the slow way.
     ends = ("BENCH DONE", "BUILD FAILED", "Crash report saved", "BUILD SUCCESSFUL")
     while time.time() < deadline and not any(end in text for end in ends):
         time.sleep(2)
         text = log.read_text(encoding="utf-8", errors="replace")
-    for _ in range(40):  # the recording is written while the game closes
+    for _ in range(0 if out.name.startswith("client-config") else 40):  # the recording is written while the game closes
         time.sleep(1)
         if (out / "run.jfr").exists() and (out / "run.jfr").stat().st_size:
             break
@@ -116,12 +121,12 @@ def hidden(game, out, env):
 
 def diff(first, second):
     from PIL import Image, ImageChops
-    for a in sorted((ROOT / "bench/results" / first).glob("*.png")):
-        b = ROOT / "bench/results" / second / a.name
+    for a in sorted((RESULTS / first).glob("*.png")):
+        b = RESULTS / second / a.name
         one, two = Image.open(a).convert("RGB"), Image.open(b).convert("RGB")
         change = ImageChops.difference(one, two).convert("L").point(lambda v: 255 if v > 8 else 0)
         print(f"{a.name}: {sum(change.histogram()[255:])} of {one.width * one.height} pixels differ, area {change.getbbox()}")
 
 
 if __name__ == "__main__":
-    {"run": run, "fly": fly, "shadows": shadows, "diff": diff}[sys.argv[1]](*sys.argv[2:5])
+    {"run": run, "fly": fly, "config": config, "shadows": shadows, "diff": diff}[sys.argv[1]](*sys.argv[2:5])

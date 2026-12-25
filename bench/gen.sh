@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # The same new chunks with Anvil off twice (control) and on; every line must match. gen.sh [switches]
 cd "$(dirname "$0")/.." || exit 1
+mc=${ANVIL_MC:-26.1.2}
 out=bench/results/gencheck
+[ "$mc" = 26.1.2 ] || out=bench/results/$mc/gencheck
 mkdir -p "$out"
 # The off runs are kept until the check itself changes. The first run compiles; only then do two run side by side.
-if [ ! -s "$out/control.w" ] || [ forge-26.1.2/src/dev/java/com/itmecasey/anvil/forge/dev/GenRun.java -nt "$out/control.w" ]; then
+if [ ! -s "$out/control.w" ] || [ forge-$mc/src/dev/java/com/itmecasey/anvil/forge/dev/GenRun.java -nt "$out/control.w" ]; then
   python -I bench/server.py gencheck off > "$out/off" 2>&1
   python -I bench/server.py gencheck off second > "$out/control" 2>&1 &
 fi

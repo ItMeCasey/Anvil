@@ -27,6 +27,34 @@ between equal runs; the numbers per operation and the paired ones do not. "All m
 
 Self test: `MOD_SELFTEST=1 ./gradlew runServer -PdevTools`, or `ANVIL_SELFTEST=1` with other mods in `run/mods` (their release jars stop on the first name). Rules: one PC, one run at a time, off and on in turn.
 
+## Newer versions
+
+Measured on 2026-12-24 on the build PC with nothing else running, one run each, vanilla plus Anvil, so they do not compare with the numbers below. Times are off → on.
+
+| | 26.2 | 26.3 | 26.4 | 26.4.1 |
+|---|---|---|---|---|
+| Server tick, mean | 15.8 → 9.0 ms | 13.4 → 8.1 ms | 13.8 → 8.4 ms | 13.5 → 7.9 ms |
+| Server tick, slowest 1% | 19.8 → 12.5 ms | 18.2 → 11.2 ms | 16.3 → 12.2 ms | 16.2 → 10.7 ms |
+| Overworld, filling a chunk | 13.7 → 11.0 ms | 7.5 → 7.8 ms | 5.2 → 5.4 ms | 5.2 → 5.3 ms |
+| Overworld, surface | 5.1 → 4.1 ms | 6.1 → 6.0 ms | 6.7 → 5.8 ms | 7.2 → 6.0 ms |
+| Nether, surface | 8.0 → 5.3 ms | 7.4 → 5.3 ms | 3.0 → 2.4 ms | 2.9 → 2.3 ms |
+| Building one terrain mesh | 3.6 → 2.5 ms | 3.8 → 2.7 ms | 3.5 → 2.5 ms | 3.7 → 2.7 ms |
+| Sorting 1000 surfaces | 61 → 37 us | 61 → 46 us | 59 → 36 us | 62 → 67 us |
+
+From 26.3 on the game fills chunks faster by itself: it keeps noise corners per column, sets up the terrain formula once and looks chunks up directly. That was the work of `worldgen.noise`, `worldgen.terrain_fill`, `worldgen.function_hashes` and `worldgen.chunk_lookup`, so those four switches are not in 26.3 and newer.
+In 26.4 filling is timed together with the formula. Terrain there is written by a class of its own (`SectionBufferBuilder`), so `culling.vertex_writing` only helps mobs, chests and other things drawn each frame.
+
+The sorting code is the same in all four, in the game and in Anvil; why 26.4.1 gained nothing in its one run is not known.
+
+Pictures, off against on, in every version: six of seven views have 0 of 921,600 pixels different; name tags and signs 66 to 76, a mob that moves.
+
+Single operations, from the self test on the busy PC, ns off → on:
+
+| | 26.2 | 26.3 | 26.4 | 26.4.1 |
+|---|---|---|---|---|
+| End islands | 20309 → 7990 | 20440 → 9506 | 23817 → 9882 | 11984 → 4794 |
+| Biome search | 29640 → 13683 | 29690 → 14041 | 32535 → 14209 | 17188 → 8485 |
+
 ## Whole game
 
 | | Off | On |
