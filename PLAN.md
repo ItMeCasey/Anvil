@@ -40,4 +40,4 @@ No in-game UI in the first iteration.
 
 - [x] BEI, JEI, REI, EMI, or "adds no items, blocks, fluids or recipes"
 - [x] SMWTI or Jade, or "adds no blocks or entities"
-- [ ] ModJS global, then the KubeJS bridge and datapack JSON
+- [x] ModJS global, then the KubeJS bridge and datapack JSON: not needed (Casey, 2026-12-25). Anvil adds no content for scripts to change; its switches are in a config file

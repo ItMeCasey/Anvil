@@ -85,6 +85,7 @@ tasks.withType(Test).configureEach {
 // Forge finds mixins by this manifest entry; without it none of them load.
 tasks.named('jar', Jar) {
     manifest { attributes('MixinConfigs': mixinConfigs.join(',')) }
+    from('../LICENSE') { into 'META-INF' }
 }
 
 // Forge jars need the pack.mcmeta, or none of the mod's assets or data load.
