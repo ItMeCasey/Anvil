@@ -7,5 +7,6 @@
   "approved": "Yes, start",
   "module": "forge-26.1.2",
   "core": false,
-  "tested_commit": "f9397ad6dd8a218bbd968ba1d9be726c7fd587a3"
+  "tested_commit": "f9397ad6dd8a218bbd968ba1d9be726c7fd587a3",
+  "smoked_commit": "f9397ad6dd8a218bbd968ba1d9be726c7fd587a3"
 }
