@@ -51,6 +51,7 @@
     "block_effects.MovementMixin",
     "block_effects.StepBasedCollectorMixin",
     "wall_check.EntityMixin",
+    "chunk_lookup.ServerChunkCacheMixin",
     "entity_tracking.TrackedEntityMixin",
     "redstone_wire.DefaultRedstoneWireEvaluatorMixin",
     "redstone_wire.RedStoneWireBlockMixin",

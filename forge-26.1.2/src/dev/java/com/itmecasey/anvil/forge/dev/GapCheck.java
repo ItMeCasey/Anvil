@@ -192,6 +192,45 @@ final class GapCheck {
         check.accept("who is shown (" + checked + " questions, " + shown + " shown, " + wrong + " wrong)", shown > checked / 50 && shown < checked && wrong == 0);
     }
 
+    /** Chunks far away come and go; every answer against the chunk map itself. */
+    static void chunks(ServerLevel level, BiConsumer<String, Boolean> check) throws ReflectiveOperationException {
+        var source = level.getChunkSource();
+        Method update = source.getClass().getDeclaredMethod("runDistanceManagerUpdates");
+        update.setAccessible(true);
+        Method visible = source.chunkMap.getClass().getDeclaredMethod("getVisibleChunkIfPresent", long.class);
+        visible.setAccessible(true);
+        Random random = new Random(77);
+        int checked = 0;
+        int there = 0;
+        int wrong = 0;
+        for (int round = 0; round < 150; round++) {
+            // 32 apart, so different chunks meet in the same slot.
+            int cx = 200 + random.nextInt(3) * 32 + random.nextInt(4);
+            int cz = 200 + random.nextInt(3) * 32 + random.nextInt(4);
+            level.setChunkForced(cx, cz, random.nextInt(5) < 3);
+            if (random.nextInt(3) > 0) {
+                update.invoke(source);
+            }
+            for (int i = 0; i < 600; i++) {
+                int x = 198 + random.nextInt(3) * 32 + random.nextInt(8);
+                int z = 198 + random.nextInt(3) * 32 + random.nextInt(8);
+                boolean now = random.nextBoolean();
+                var given = now ? source.getChunkNow(x, z) : source.getChunk(x, z, net.minecraft.world.level.chunk.status.ChunkStatus.FULL, false);
+                var holder = (net.minecraft.server.level.ChunkHolder) visible.invoke(source.chunkMap, net.minecraft.world.level.ChunkPos.pack(x, z));
+                var expected = holder == null ? null : holder.getChunkIfPresent(net.minecraft.world.level.chunk.status.ChunkStatus.FULL);
+                checked++;
+                there += expected != null ? 1 : 0;
+                wrong += given == expected ? 0 : 1;
+            }
+        }
+        for (long pos : level.getForceLoadedChunks().toLongArray()) {
+            if (net.minecraft.world.level.ChunkPos.getX(pos) >= 198) {
+                level.setChunkForced(net.minecraft.world.level.ChunkPos.getX(pos), net.minecraft.world.level.ChunkPos.getZ(pos), false);
+            }
+        }
+        check.accept("loaded chunks (" + checked + " questions, " + there + " loaded, " + wrong + " wrong)", there > checked / 50 && there < checked && wrong == 0);
+    }
+
     private static Object get(Object of, String name) throws ReflectiveOperationException {
         Field field = of.getClass().getDeclaredField(name);
         field.setAccessible(true);

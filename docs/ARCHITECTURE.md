@@ -28,6 +28,7 @@ bench/                       scripts that run and compare
 | `logic.cube_shapes` | both | A full block's collision shape is three numbers with its own arithmetic, not a general shape with lists of edges |
 | `logic.block_effects` | both | When a move passes through nothing but air, the walk from block to block for fire, cobwebs, portals and the like is skipped |
 | `logic.wall_check` | both | "Is the head inside a block" is a plain loop instead of a stream, for every mob every tick |
+| `logic.chunk_lookup` | server | The server remembers up to 1024 chunks it has just looked up instead of 4, and forgets them when the game forgets its own. Chunks that only these lookups keep loaded go the game's way |
 | `logic.entity_tracking` | server | Who is shown which mob: no stream is built to learn that nobody rides on it, and mobs nobody sees and that are too far away are settled first |
 | `logic.redstone_wire` | server | How strong a wire should be: the same blocks in the same order, read from the chunk section kept from the last one; air and other wires are not asked for power |
 | `logic.resting_items` | both | A dropped item that lies still keeps what the blocks around it answered, until one of the chunk sections there changes |

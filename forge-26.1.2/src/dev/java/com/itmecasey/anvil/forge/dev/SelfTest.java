@@ -122,6 +122,7 @@ public final class SelfTest {
         guarded("missing classes", SelfTest::missingClasses);
         guarded("compression", SelfTest::compression);
         guarded("poi saving", () -> poiSaving(level));
+        guarded("loaded chunks", () -> GapCheck.chunks(level, SelfTest::check));
         guarded("who is shown", () -> GapCheck.seen(server, level, SelfTest::check));
         System.out.println("SELFTEST DONE failures=" + failures);
         server.halt(false);

@@ -111,6 +111,7 @@ With all 51: 50.0 and 49.8 ms, 7.9 and 7.7 ms, 12.1 and 11.9 ms. While flying 30
 | `logic.cube_shapes` | 3771 to 3981 ns | 2362 ns | per walking step against blocks with only this switch on; with all of them 1327 to 1459 ns |
 | `logic.block_effects` | 842 to 875 ns | 401 ns | per walking step; standing: 536 to 572 ns, 281 ns |
 | `logic.wall_check` | 169 to 173 ns | 111 to 120 ns | per mob per tick. **Small** |
+| `logic.chunk_lookup` | 8.0 and 7.9 ms | 7.3 and 7.3 ms | server tick of the redstone scene, build PC; with drops 12.3 and 12.1 ms off, 11.4 and 11.5 ms on. With 20 players 49.8 and 51.6 ms off, 50.8 and 49.4 ms on: **lost in noise**, though its share of the tick falls from 11% to 5% |
 | `logic.entity_tracking` | 57.4 and 53.6 ms | 50.0 and 49.8 ms | server tick with 20 players, build PC |
 | `logic.redstone_wire` | 10.7 and 10.4 ms | 7.9 and 7.7 ms | server tick of the redstone scene, build PC. The two switches below are off and on with it, but nothing lies around there |
 | `logic.resting_items` | 12.3 ms | 12.1 and 11.9 ms | server tick with 1500 items and 500 orbs, build PC, one run off. **Lost in noise** |
@@ -182,7 +183,7 @@ Not built, because the game already does it: the glyphs of 200 name tags use one
 
 ## Same behavior
 
-- Self test, 46 checks, no failures, alone and with all 38 mods: 475,586 state changes, 1224 entity and 13,648 block collision searches, 300 point of interest searches,
+- Self test, 47 checks, no failures, alone and with all 38 mods: 475,586 state changes, 1224 entity and 13,648 block collision searches, 300 point of interest searches,
   5532 scheduled ticks in order, 400 packets byte for byte, seven ways to wake a hopper, points of interest read back from disk.
 - Mobs and explosions: 38,736 path types, 20,000 looks, 400 target searches, 64,459 behavior steps in order, 277,716 exploded blocks in order, 4000 exposures, 2287 pushes: 0 wrong.
 - Movement: 200,000 full blocks asked every question a collision, a look or a join can ask; 60,000 ways through air; 140,000 heads in and around eleven kinds of blocks: 0 wrong.
@@ -191,6 +192,7 @@ Not built, because the game already does it: the glyphs of 200 name tags use one
 - Light: 360 rounds of changes in three made-up worlds and the loaded level, 1,197,092 steps: every light value, every section reported to players and every step count the same as the game's own engine.
 - World generation: 963 hashes of terrain, biomes, heights, features and caves in three dimensions are the same with Anvil off and on, in vanilla and with all 38 mods, and with a surface rule Anvil does not know. Features are made one chunk at a time for this, because the game itself is not repeatable when neighbors race.
 - `bench/world.sh`: Anvil on equals off, and off equals off. A chain of TNT is part of it, and every light value is in the comparison. So are wires that switch, and place, speed and age of 886 items and 200 orbs while the ground under them goes, moves and fills with water.
+- Loaded chunks: 90,000 lookups while chunks far away come and go, against the chunk map: 0 wrong.
 - Wires: 20,925 among 901 kinds of power source, other mods' too. Things that lie still: 15,454 remembered answers next to a new search. Who is shown: 694,400 questions with one player all over the map. 0 wrong.
 - In the game, all mods: places of 4500 meshes and 10,164 finished answers against the game's tables, 40,000 blended biome colors (252 different ones): 0 wrong.
 - Pictures (a pixel counts when it differs by more than 8 of 255), vanilla: behind a wall, wall with holes, from the side, no wall, inventory, and a view of snouts, a horse's nose, a marker armor stand and see-through text that reach past a wall: 0 of 921,600 pixels differ. Name tags and signs: 61 to 101 pixels, against 84 between two runs with Anvil off (a mob that moves).
@@ -201,6 +203,19 @@ Not built, because the game already does it: the glyphs of 200 name tags use one
 - Pictures with Opal Shaders and our own shadow pack: shadows of mobs and chests behind walls are the same with Anvil off and on, 0 of 921,600 pixels in five of six runs. The first run, with Anvil off, differs from all others by 5066 pixels at the horizon. Run again with the vertex switches: 0 pixels. With the pack off: 0 pixels, and the mobs are hidden.
 - Startup work, all mods, compared with the game's own: 713,972 shape caches, 8224 needed models, the grouping and parts of 511,245 multipart states: 0 wrong. The pictures are the same after a resource reload.
 - Particle corners: at most 0.000004 blocks from where JOML puts them.
+
+## Looked at and left alone
+
+Recipe lookups, all 38 mods (2583 crafting recipes), build PC, two runs of `python bench/server.py recipes on allmods`. The game remembers the last recipe of a furnace, but not that there is none.
+
+| | Time |
+|---|---|
+| 1024 lit furnaces, empty | 0.25 and 0.28 ms per tick |
+| the same, smelting | 0.32 and 0.32 ms per tick |
+| the same, stuck on an item without a recipe | 2.29 and 2.33 ms per tick |
+| Shift click that makes 64 crafting tables | 5.5 and 5.5 ms, once |
+| Shift click that makes 37 pickaxes | 3.8 and 4.1 ms, once |
+| One item put in that matches nothing | 0.07 and 0.08 ms, once |
 
 ## Not measured
 

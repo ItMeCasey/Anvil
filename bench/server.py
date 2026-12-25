@@ -7,7 +7,7 @@ server.py run vanilla|allmods on|off|NAMES   tick time, single operations and he
 server.py gen on|off|NAMES                   time and processor time per new chunk in every dimension
 server.py gensteps on|off|NAMES              the heavy steps of a new chunk, each alone on one thread
 server.py gencheck on|off|NAMES [second] [allmods]   a hash of every new chunk
-server.py players|redstone on|off|NAMES [allmods]   20 simulated players in a normal world; redstone, then redstone with dropped items
+server.py players|redstone|recipes on|off|NAMES [allmods]   20 simulated players in a normal world; redstone, then redstone with dropped items; furnaces and a crafting table
 server.py world on|off|NAMES [second]        a fixed-seed machine world; prints a hash that must not depend on the switches"""
 import os
 import platform
@@ -101,7 +101,7 @@ if __name__ == "__main__":
         # Two at a time are fine here: these runs compare results, not speed.
         second = len(sys.argv) > 3 and sys.argv[3] == "second"
         run("world2" if second else "world", sys.argv[2], "world", "runs/world2" if second else "runs/world1", 8772 if second else 8770)
-    elif sys.argv[1] in ("players", "redstone"):
+    elif sys.argv[1] in ("players", "redstone", "recipes"):
         run(sys.argv[1] + ("-allmods" if "allmods" in sys.argv[3:] else ""), sys.argv[2], sys.argv[1], f"runs/{sys.argv[1]}")
     elif sys.argv[1] in ("gen", "gensteps", "gencheck"):
         second = "second" in sys.argv[3:]

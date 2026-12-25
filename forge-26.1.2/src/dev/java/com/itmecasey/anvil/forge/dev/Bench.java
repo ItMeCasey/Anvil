@@ -17,6 +17,7 @@ public final class Bench {
     private static final String MODE = System.getenv("ANVIL_BENCH");
     private static final boolean PLAYERS = "players".equals(MODE);
     private static final boolean REDSTONE = "redstone".equals(MODE);
+    private static final boolean RECIPES = "recipes".equals(MODE);
     private static final int WARMUP = QUICK ? 300 : PLAYERS ? 1200 : 600;
     private static final int SAMPLES = QUICK ? 100 : 1200;
     private static final long[] TIMES = new long[SAMPLES];
@@ -40,6 +41,9 @@ public final class Bench {
             if (REDSTONE) {
                 Scene.run(server, "forceload add 128 -64 143 127", "gamerule minecraft:spawn_mobs false");
                 Scene.redstone(server);
+            } else if (RECIPES) {
+                Scene.run(server, "gamerule minecraft:spawn_mobs false");
+                Recipes.furnaces(server, 0);
             } else {
                 Scene.crowded(server);
             }
@@ -51,7 +55,7 @@ public final class Bench {
             if (tick == 600 && PLAYERS) {
                 Players.build(server);
             }
-            if (tick == WARMUP && (PLAYERS || REDSTONE)) {
+            if (tick == WARMUP && (PLAYERS || REDSTONE || RECIPES)) {
                 Players.measure();
                 Recorder.start();
             }
@@ -71,7 +75,7 @@ public final class Bench {
                 TIMES[tick - WARMUP] = System.nanoTime() - start;
             }
             if (++tick == WARMUP + SAMPLES) {
-                if (PLAYERS || REDSTONE) {
+                if (PLAYERS || REDSTONE || RECIPES) {
                     scene();
                 } else {
                     report(server);
@@ -81,13 +85,21 @@ public final class Bench {
     }
 
     private static boolean dropped;
+    private static int stage;
 
     private static void scene() {
-        String name = PLAYERS ? "players" : dropped ? "drops" : "redstone";
+        String name = PLAYERS ? "players" : RECIPES ? Recipes.STAGES.get(stage) : dropped ? "drops" : "redstone";
         Recorder.stop(name);
         times(name + " ");
         if (PLAYERS) {
             Players.report(server, SAMPLES);
+        } else if (RECIPES) {
+            if (++stage < Recipes.STAGES.size()) {
+                Recipes.furnaces(server, stage);
+                tick = 0;
+                return;
+            }
+            Recipes.crafting(server);
         } else if (!dropped) {
             dropped = true;
             Scene.drops(server);

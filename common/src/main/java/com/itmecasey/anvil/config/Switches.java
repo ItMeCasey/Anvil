@@ -18,7 +18,7 @@ public final class Switches {
             "logic.scheduled_ticks", "logic.random_ticks", "logic.fluid_spread",
             "logic.path_types", "logic.brain", "logic.line_of_sight", "logic.nearest_target", "logic.explosions",
             "logic.light_spread", "logic.light_storage", "logic.light_sources", "logic.cube_shapes", "logic.block_effects",
-            "logic.wall_check", "logic.entity_tracking", "logic.redstone_wire", "logic.resting_items", "logic.resting_orbs",
+            "logic.wall_check", "logic.chunk_lookup", "logic.entity_tracking", "logic.redstone_wire", "logic.resting_items", "logic.resting_orbs",
             "culling.entities", "culling.block_entities", "culling.gui_batching", "culling.particle_batching",
             "culling.vertex_writing", "culling.terrain_blocks", "culling.terrain_light", "culling.visibility_graph", "culling.quad_sorting",
             "culling.terrain_draws", "culling.biome_colors",
