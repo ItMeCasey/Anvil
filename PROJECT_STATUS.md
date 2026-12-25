@@ -50,5 +50,5 @@ Spend: none
 - [x] Wiki live (w:1)
 
 ## Testing and release
-- [ ] Shared CI installed and green (w:1)
+- [~] Shared CI installed and green (w:1)
 - [ ] First release on CurseForge (w:1)
